@@ -1,7 +1,7 @@
 # Decision 0010 builds this image on the server from the repository, and docs/deploy.md runs it with Docker Compose.
 
 # The full image has the compilers that better-sqlite3 needs, because its package ships no binary for this version of Node.
-FROM node:26.13.1-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac AS base
+FROM node:26.13.1-trixie@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996 AS base
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # package.json names the version of pnpm, so the image installs that one.
@@ -16,7 +16,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm build
 
-FROM node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 # docs/deploy.md backs up the database and deletes the records of a person with the command line of SQLite.
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends sqlite3 \
