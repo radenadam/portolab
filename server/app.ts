@@ -140,30 +140,18 @@ export async function startServices(
       await runQuoteUpdate(priceSettings, recordedAt, priceRequestSignal());
     }
     return {
-      ...createRequestServices(database, priceSource, { stop, recordedAt }),
       companyLogos,
+      database,
+      priceSource,
+      recordedAt,
+      passwordLimiters: createPasswordLimiters(),
+      joinLimiters: createJoinLimiters(),
+      stop,
     };
   } catch (error) {
     stop();
     throw error;
   }
-}
-
-/** @internal The isolated market server already has its database and quotes, so it needs access without opening the database or running a price update. */
-export function createRequestServices(
-  database: Database,
-  priceSource: PriceSource,
-  { stop, recordedAt }: Pick<Services, "stop" | "recordedAt">,
-): Services {
-  return {
-    companyLogos: new Map(),
-    database,
-    priceSource,
-    recordedAt,
-    passwordLimiters: createPasswordLimiters(),
-    joinLimiters: createJoinLimiters(),
-    stop,
-  };
 }
 
 export function createApp(services: Services): RequestHandler {
