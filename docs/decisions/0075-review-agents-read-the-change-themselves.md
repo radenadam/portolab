@@ -22,4 +22,4 @@ Sonnet did not skim, so the premise of decision 0074 was wrong.
 
 ## Alternatives
 
-- **Let the reviewer start helpers and wait for them.** The action ends the session with the answer of the main agent, so it cannot wait, and the helpers would also run outside the read-only jobs that AGENTS.md requires for each agent.
+- **Let the reviewer start helpers and wait for them.** The action ends the session with the answer of the main agent, so it cannot wait for them.
