@@ -507,7 +507,8 @@ for (const locale of locales) {
         .getByRole("link")
         .first()
         .click();
-      await expect(page).toHaveURL(/range=1m$/);
+      // The fragment of the range brings the reader back to the chart before JavaScript loads.
+      await expect(page).toHaveURL(/range=1m#price-chart-title$/);
       await page
         .getByRole("button", { name: text.dayHelp, exact: true })
         .click();

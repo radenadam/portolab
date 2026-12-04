@@ -170,14 +170,20 @@ for (const locale of locales) {
           .getByRole("button", { name: text.keep, exact: true })
           .click();
         await expect(confirmation).toBeHidden();
-        const clientNavigation = student.waitForRequest((request) =>
-          new URL(request.url()).pathname.endsWith(".data"),
-        );
-        await filters
-          .getByRole("link", { name: `${text.all} · 1`, exact: true })
-          .click();
-        await clientNavigation;
+        // The page holds every order, so the client changes the filter in place and asks the server for nothing.
+        const dataRequests: string[] = [];
+        student.on("request", (request) => {
+          if (new URL(request.url()).pathname.endsWith(".data"))
+            dataRequests.push(request.url());
+        });
+        const all = filters.getByRole("link", {
+          name: `${text.all} · 1`,
+          exact: true,
+        });
+        await all.click();
         await expect(student).toHaveURL(/status=all$/);
+        await expect(all).toHaveAttribute("aria-current", "page");
+        expect(dataRequests).toEqual([]);
       },
     );
   });

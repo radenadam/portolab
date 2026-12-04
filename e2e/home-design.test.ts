@@ -122,7 +122,8 @@ for (const locale of locales) {
     await native
       .getByRole("link", { name: texts[locale].time, exact: true })
       .click();
-    await expect(native).toHaveURL(/\?view=time$/);
+    // The fragment of the switch brings the reader back to the map before JavaScript loads.
+    await expect(native).toHaveURL(/\?view=time#home-map-heading$/);
     await native
       .getByRole("region", { name: texts[locale].title, exact: true })
       .getByRole("link", { name: texts[locale].learn, exact: true })

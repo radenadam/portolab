@@ -108,14 +108,12 @@ for (const locale of locales) {
         const serverTexts = await textsOf([badge, orders]);
         expect(serverTexts[1]).toContain(text.fillTime);
         await loadClient();
-        const clientNavigation = student.waitForRequest((request) =>
-          new URL(request.url()).pathname.endsWith(".data"),
-        );
+        // The filter changes the list in place, so the client draws the orders again from the data that the page holds.
         await student
           .getByRole("navigation", { name: text.filter })
           .getByRole("link", { name: text.all, exact: true })
           .click();
-        await clientNavigation;
+        await expect(student).toHaveURL(/status=all$/);
         expect(await textsOf([badge, orders])).toEqual(serverTexts);
       },
     );

@@ -297,7 +297,12 @@ for (const locale of locales) {
           await page
             .getByRole("link", { name: view.label, exact: true })
             .click();
-          await expect(page).toHaveURL(view.address);
+          // Before JavaScript loads, the fragment of the switch brings the reader back to the map, and the client replaces the address without it.
+          await expect(page).toHaveURL(
+            javaScriptEnabled
+              ? view.address
+              : `${view.address}#home-map-heading`,
+          );
           await expectCompactChoice(tabs);
         }
         const lessonSource = page
