@@ -434,15 +434,17 @@
 
   .buy-button {
     --trade-fill: var(--color-buy);
+    --trade-ink: var(--color-on-buy);
   }
 
   .sell-button {
     --trade-fill: var(--color-sell);
+    --trade-ink: var(--color-on-sell);
   }
 
   :is(.buy-button, .sell-button):not(:disabled) {
     background: var(--trade-fill);
-    color: var(--color-on-button);
+    color: var(--trade-ink);
   }
 
   :is(.buy-button, .sell-button):hover:not(:disabled) {
