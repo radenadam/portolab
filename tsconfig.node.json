@@ -3,6 +3,7 @@
   "include": [
     "app/character-set.ts",
     "server/main.ts",
+    "server/main.test.ts",
     "server/account.ts",
     "server/sample-class.ts",
     "server/server-options.ts",

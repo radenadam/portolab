@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { createContext, data, redirect } from "react-router";
 import type { MiddlewareFunction, RouterContextProvider } from "react-router";
 import { databaseContext } from "~/database/database.server";
@@ -28,7 +29,11 @@ export const sessionMiddleware: MiddlewareFunction<Response> = async (
 ) => {
   const token = await readSessionToken(request);
   const session = token?.ok
-    ? resumeSession(context.get(databaseContext), token.value, new Date())
+    ? resumeSession(
+        context.get(databaseContext),
+        token.value,
+        context.get(requestMomentContext),
+      )
     : undefined;
   context.set(currentSessionContext, session);
   const response = await next();

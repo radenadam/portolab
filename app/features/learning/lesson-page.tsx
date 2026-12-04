@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data } from "react-router";
 import { pageTitle } from "~/page-title";
@@ -23,7 +24,12 @@ export function loader({ context, params, url, request }: Route.LoaderArgs) {
   const index = lessons.findIndex((entry) => entry.session === session.value);
   const lesson = lessons[index];
   if (lesson === undefined) throw data(null, { status: 404 });
-  const input = { request, url, classId: params.classId, now: new Date() };
+  const input = {
+    request,
+    url,
+    classId: params.classId,
+    now: context.get(requestMomentContext),
+  };
   const activity = lessonActivityOf(lesson.session);
   return {
     classId,

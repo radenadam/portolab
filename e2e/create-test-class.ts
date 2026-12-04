@@ -1,3 +1,4 @@
+import { browserMoment } from "./browser-moment.ts";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { startingCashLimits } from "../app/features/classes/class-rules.ts";
@@ -26,7 +27,7 @@ export async function createTestClass(
   await page.locator('main input[name="name"]').fill(name);
   await page
     .locator('main input[name="firstSessionDate"]')
-    .fill(wibDateOf(new Date()));
+    .fill(wibDateOf(browserMoment));
   await page
     .locator('main input[name="startingCash"]')
     .fill(String(startingCash));

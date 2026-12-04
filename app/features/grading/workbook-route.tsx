@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { data } from "react-router";
 import { parseRankingControl } from "./parse-ranking-control";
 import { rankingMeasures } from "./ranking-measure";
@@ -26,7 +27,7 @@ export const middleware: Route.MiddlewareFunction[] = [
       rankingMeasures,
     );
     if (!ranking.ok) throw data(null, { status: 404 });
-    const now = new Date();
+    const now = context.get(requestMomentContext);
     const source = readPriceSourceDescription(context);
     const workbook = writeWorkbook(
       portfoliosWorksheet({

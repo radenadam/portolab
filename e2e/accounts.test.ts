@@ -266,11 +266,14 @@ async function expectRefusedSignOutFromAnotherSite(
 async function changePassword(
   page: Page,
   locale: Locale,
-  currentPassword: string,
+  {
+    currentPassword,
+    newPassword,
+  }: { currentPassword: string; newPassword: string },
 ): Promise<void> {
   const text = texts[locale];
   await page.getByLabel(text.currentPasswordLabel).fill(currentPassword);
-  await fillNewPassword(page, "a second long sentence");
+  await fillNewPassword(page, newPassword);
   await submitMainForm(page, text.changePasswordButton);
 }
 
@@ -421,6 +424,8 @@ for (const locale of locales) {
     browser,
   }) => {
     await chooseLanguage(page, locale);
+    const secondPassword = "a second long sentence";
+    const thirdPassword = "a third long sentence";
     const username = await signInAsNewLecturer(page, longName);
     const otherDevice = await newDevice(browser, locale);
     await otherDevice.goto("/sign-in");
@@ -428,14 +433,26 @@ for (const locale of locales) {
     await expect(otherDevice).toHaveURL(createClassPath);
 
     await page.goto("/account");
-    await changePassword(page, locale, "a wrong password");
+    await changePassword(page, locale, {
+      currentPassword: "a wrong password",
+      newPassword: secondPassword,
+    });
     // A wrong password is about the value of its field, so it appears at the field.
     await expect(
       page.getByLabel(text.currentPasswordLabel),
     ).toHaveAccessibleDescription(text.wrongCurrentPassword);
     await expectAccessibleScreen(page);
 
-    await changePassword(page, locale, chosenPassword);
+    await changePassword(page, locale, {
+      currentPassword: chosenPassword,
+      newPassword: secondPassword,
+    });
+    await expect(page.getByRole("status")).toHaveText(text.passwordChanged);
+    await expect(page.getByLabel(text.currentPasswordLabel)).toHaveValue("");
+    await changePassword(page, locale, {
+      currentPassword: secondPassword,
+      newPassword: thirdPassword,
+    });
     await expect(page.getByRole("status")).toHaveText(text.passwordChanged);
     await expect(page.getByLabel(text.currentPasswordLabel)).toHaveValue("");
     await page.reload();
@@ -445,7 +462,7 @@ for (const locale of locales) {
     await signInAndReturn(otherDevice, {
       path: "/account",
       username,
-      password: "a second long sentence",
+      password: thirdPassword,
     });
     await otherDevice.context().close();
   });

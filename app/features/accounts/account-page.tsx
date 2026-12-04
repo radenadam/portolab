@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, Link, redirect } from "react-router";
 import type { RouterContextProvider } from "react-router";
@@ -43,11 +45,10 @@ interface AccountAnswer {
   failure: string | undefined;
 }
 
-/** A form that the person who is signed in sent from the page of the account at a moment. */
+/** A form that the person who is signed in sent from the page of the account. */
 interface AccountForm {
   user: User;
   form: FormData;
-  now: Date;
 }
 
 export function meta(): Route.MetaDescriptors {
@@ -68,21 +69,24 @@ export async function action({
   request,
   url,
 }: Route.ActionArgs): Promise<ReturnType<typeof data<AccountAnswer>>> {
-  const now = new Date();
   const user = requireUser(context, url);
   const form = await request.formData();
-  if (form.has("nim")) return changeNim(context, url, { user, form, now });
+  if (form.has("nim")) return changeNim(context, url, { user, form });
   // The form of the name sends the name, and the form of the password never sends it.
   return form.has("name")
-    ? changeName(context, url, { user, form, now })
-    : changePassword(context, request, { user, form, now });
+    ? changeName(context, url, { user, form })
+    : changePassword(context, request, {
+        user,
+        form,
+        now: context.get(requestMomentContext),
+      });
 }
 
 /** Saves the NIM that a student gave for a class, when it follows the rule of a NIM. */
 function changeNim(
   context: Readonly<RouterContextProvider>,
   url: URL,
-  { user, form, now }: AccountForm,
+  { user, form }: AccountForm,
 ): ReturnType<typeof data<AccountAnswer>> {
   const answerWith = (nim: NimAnswer, status: number) =>
     data<AccountAnswer>(
@@ -105,7 +109,6 @@ function changeNim(
       const change = changeStudentNim(context.get(databaseContext), {
         studentId: user.id,
         form,
-        now,
       });
       switch (change.kind) {
         case "saved":
@@ -124,14 +127,14 @@ function changeNim(
 async function changeName(
   context: Readonly<RouterContextProvider>,
   url: URL,
-  { user, form, now }: AccountForm,
+  { user, form }: AccountForm,
 ): Promise<ReturnType<typeof data<AccountAnswer>>> {
   const name = parsePersonName(form.get("name"), m.accounts_name_label());
   if (!name.ok) {
     return data(
       {
         name: {
-          savedAt: undefined,
+          saveKey: undefined,
           field: {
             name: typedText(form.get("name")),
             nameFailure: name.failure,
@@ -150,7 +153,7 @@ async function changeName(
   reloadSessionAccount(context, url);
   return data({
     name: {
-      savedAt: now.toISOString(),
+      saveKey: randomUUID(),
       field: { name: name.value, nameFailure: undefined },
     },
     password: undefined,
@@ -163,7 +166,7 @@ async function changeName(
 async function changePassword(
   context: Readonly<RouterContextProvider>,
   request: Request,
-  { user, form, now }: AccountForm,
+  { user, form, now }: AccountForm & { now: Date },
 ): Promise<ReturnType<typeof data<AccountAnswer>>> {
   const currentPassword = parseFilledText(
     form.get("currentPassword"),
@@ -177,7 +180,7 @@ async function changePassword(
         nim: undefined,
         failure: undefined,
         password: {
-          savedAt: undefined,
+          saveKey: undefined,
           failure: undefined,
           currentPasswordFailure: failureOf(currentPassword),
           newPasswordFailure: failureOf(newPassword)?.newPasswordFailure,
@@ -216,7 +219,7 @@ async function changePassword(
         nim: undefined,
         failure: undefined,
         password: {
-          savedAt: undefined,
+          saveKey: undefined,
           ...placePasswordFailure(checked.failure, text),
           newPasswordFailure: undefined,
           repeatedPasswordFailure: undefined,
@@ -233,7 +236,7 @@ async function changePassword(
       nim: undefined,
       failure: undefined,
       password: {
-        savedAt: now.toISOString(),
+        saveKey: randomUUID(),
         failure: undefined,
         currentPasswordFailure: undefined,
         newPasswordFailure: undefined,

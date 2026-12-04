@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, Form, redirect } from "react-router";
 import { databaseContext } from "~/database/database.server";
@@ -40,7 +41,7 @@ export async function action({
   request,
   url,
 }: Route.ActionArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const taught = requireTaughtClass(context, url, params.classId);
   const form = await request.formData();
   const firstSessionDate = parseFirstSessionDate(

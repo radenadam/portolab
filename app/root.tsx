@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import "@fontsource-variable/instrument-sans/wght.css";
 import "@fontsource/dm-mono/400.css";
 import "@fontsource/dm-mono/500.css";
@@ -98,7 +99,7 @@ export async function loader({
       reader.workspace !== undefined
         ? readClassJoinDetails(context, reader.workspace.current.id, url)
         : undefined,
-    simulation: readSimulationBadge(context, new Date()),
+    simulation: readSimulationBadge(context, context.get(requestMomentContext)),
   };
 }
 

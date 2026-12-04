@@ -11,13 +11,14 @@ import { unvrCloseForTest } from "../app/features/market-data/left-out-quotes-fo
 import { saveQuotes } from "../app/features/market-data/quote-store.server.ts";
 import { databasePathVariable, serverPort } from "./test-server.ts";
 import { startTestServer } from "./start-test-server.ts";
+import { browserMoment } from "./browser-moment.ts";
 
 /** The account command and server share a file, which the teardown removes only after the child stops. */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const folder = mkdtempSync(join(tmpdir(), "portolab-e2e-"));
   const databasePath = join(folder, "portolab.sqlite");
   try {
-    storePricesOfTests(databasePath, new Date());
+    storePricesOfTests(databasePath, browserMoment);
     const stop = await startTestServer({ databasePath, port: serverPort });
     process.env[databasePathVariable] = databasePath;
     return async () => {
@@ -30,7 +31,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   }
 }
 
-/** Seeding both month-end and daily histories lets the tests exercise measures and sparklines even when the fixture source lacks the history job's requested day. Keeping the older UNVR quote also distinguishes a missed update from a price never stored. */
+/** The dated closes let tests exercise both measures and sparklines. The older UNVR quote distinguishes a missed update from a price never stored. */
 function storePricesOfTests(databasePath: string, now: Date): void {
   const database = openDatabase(
     databasePath,

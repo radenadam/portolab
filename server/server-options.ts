@@ -29,6 +29,7 @@ export interface ServiceSettings {
   /** The migrations that ship with the server, which it finds from the location of its code instead of from a variable. */
   migrationsFolder: string;
   priceSource: (typeof priceSourceNames)[number];
+  recordedAt: Date | undefined;
 }
 
 /** The dev server check passes its WebSocket port here, so it needs no extra server environment variable. */
