@@ -100,12 +100,13 @@ export interface LabelledLine {
   end: PlotPosition;
 }
 
-/** Whether a line of a plot of a size crosses a box, so that a label in the box would cover the line. */
+/** A server label also needs to clear the line as its fixed offsets shrink relative to a larger plot. */
 export function crossesLine(
   box: LabelBox,
   line: LabelledLine,
-  size: { width: number; height: number },
+  size: { width: number; height: number; canGrow?: boolean },
 ): boolean {
+  const bounds = size.canGrow === true ? boundsAsPlotGrows(box, size) : box;
   const start = { x: line.start.x * size.width, y: line.start.y * size.height };
   const end = { x: line.end.x * size.width, y: line.end.y * size.height };
   // Liang and Barsky clip the line to the box: the part of the line between the parameters that stay inside every edge is inside the box.
@@ -114,10 +115,10 @@ export function crossesLine(
   let enter = 0;
   let leave = 1;
   for (const [step, room] of [
-    [-across, start.x - box.left],
-    [across, box.right - start.x],
-    [-down, start.y - box.top],
-    [down, box.bottom - start.y],
+    [-across, start.x - bounds.left],
+    [across, bounds.right - start.x],
+    [-down, start.y - bounds.top],
+    [down, bounds.bottom - start.y],
   ] as const) {
     if (step === 0) {
       if (room <= 0) return false;
@@ -129,6 +130,20 @@ export function crossesLine(
     if (enter >= leave) return false;
   }
   return true;
+}
+
+// In coordinates of the minimum plot, the box moves toward its anchor as either dimension grows.
+function boundsAsPlotGrows(
+  box: LabelBox,
+  size: { width: number; height: number },
+) {
+  const anchor = centerOf({ position: box.at }, size);
+  return {
+    left: Math.min(box.left, anchor.x),
+    right: Math.max(box.right, anchor.x),
+    top: Math.min(box.top, anchor.y),
+    bottom: Math.max(box.bottom, anchor.y),
+  };
 }
 
 // A label keeps a little room from a mark.

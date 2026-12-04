@@ -642,6 +642,32 @@ test("rejects a cell that holds more than its column shows", async ({
   ]);
 });
 
+test("rejects a time zone wrapped after a protected date and clock", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="width: min-content"><span data-number style="white-space: nowrap">Nov 18, 2026, 10:15 PM</span> WIB</p>',
+  );
+  expect(await layoutProblems(page)).toContainEqual({
+    rule: "numbers",
+    text: 'The number "Nov 18, 2026, 10:15 PM WIB" in <p> "Nov 18, 2026, 10:15 PM WIB" breaks across lines.',
+  });
+});
+
+test("rejects a clipped cell child that extends over a sibling column", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<table style="display: block"><tbody style="display: block"><tr style="display: grid; grid-template-columns: 70px 90px"><td style="overflow:hidden"><div style="width: 90px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Bank Central Asia Tbk</div></td><td>123</td></tr></tbody></table>',
+  );
+  expect(await layoutProblems(page)).toContainEqual({
+    rule: "cells",
+    text: 'The cell <td> "Bank Central Asia Tbk" holds more than its column shows.',
+  });
+});
+
 for (const [name, text, visible] of [
   ["digits", "498.000.000.000", "498.000.000.000"],
   ["currency", "Rp 498.000.000.000", "Rp 498.000.000.000"],

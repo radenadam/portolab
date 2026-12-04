@@ -26,6 +26,7 @@ import {
   widestDigitClassNames,
 } from "./widest-class-names.ts";
 import { lessonSessionsForTest } from "./lesson-sessions-for-test.ts";
+import { mapLabelProblems } from "./expect-map-labels-clear.ts";
 
 /** Who opens a page: a visitor who is not signed in, the lecturer of the class, its student, or a lecturer who has not finished the account yet. */
 type Reader = "visitor" | "lecturer" | "student" | "newLecturer";
@@ -206,12 +207,12 @@ const routePages: Record<string, readonly RoutePage[]> = {
 
 // The phone project walks the widths of phones and the desktop project the widths of tablets, laptops, and screens, up to a screen of 2560 pixels. Decision 0028 sets the widths at which the layout changes, and these lie on both sides of each.
 const widthsOfProject: Record<BrowserProjectName, readonly number[]> = {
-  phone: [360, 390],
-  desktop: [768, 1024, 1280, 1440, 1920, 2560],
+  phone: [360, 390, 412],
+  desktop: [768, 1024, 1184, 1280, 1440, 1920, 2560],
 };
 
 // The widths used for visual review walk both languages, because their text differs in length.
-const widthsInEveryLanguage = [360, 1440, 1920];
+const widthsInEveryLanguage = [360, 412, 768, 1184, 1440, 1920];
 
 // The walk opens every page of the app in each language of its width, which takes several times as long as a test of one flow.
 const walkTimeoutMilliseconds = 180_000;
@@ -311,6 +312,15 @@ async function inspectScreen(
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const found = await layoutProblems(page);
+    for (const drawing of await page
+      .locator("svg:has([data-map-label]):visible")
+      .all())
+      problems.push(
+        ...(await mapLabelProblems(drawing)).map(
+          (problem) =>
+            `${screen.locale} ${colorScheme} ${screen.address}: ${problem}`,
+        ),
+      );
     problems.push(
       ...found
         .filter(({ rule }) => !screen.brokenUntilRebuilt.includes(rule))

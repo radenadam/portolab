@@ -57,12 +57,9 @@
     width: var(--size-icon);
     height: var(--size-icon);
   }
-  .button {
-    composes: button from "../../button.module.css";
-  }
   .export {
-    gap: var(--space-2);
-    min-width: var(--size-touch-target);
+    composes: button from "../../icon-button.module.css";
+    --icon-button-ink: var(--color-ink-secondary);
   }
   .export svg {
     width: var(--size-icon);
@@ -72,9 +69,6 @@
     stroke-width: var(--size-mark);
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-  .export span {
-    display: none;
   }
   .filters {
     display: flex;
@@ -276,9 +270,6 @@
     background: var(--color-own-soft);
   }
   @media (width >= 60rem) {
-    .export span {
-      display: inline;
-    }
     .table tr {
       /* The name and the numbers share the spare width in proportion, so a wide screen spreads the columns instead of leaving a gap between the name and its numbers. */
       grid-template-columns:

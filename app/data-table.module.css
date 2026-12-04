@@ -31,7 +31,7 @@
     font-weight: 600;
   }
 
-  /* A number keeps its digits on one line. A cell that holds a number with words, such as a date and a time, may wrap between them instead, so a table fits the narrowest screen that AGENTS.md names. */
+  /* A number and its unit stay on one line. Narrow date columns show the day when the tooltip or another screen gives the full time. */
   .table th:not(:first-child),
   .table .number,
   .table .wrappingNumber {

@@ -7,7 +7,6 @@ import { sharedQuoteTime } from "./shared-quote-time";
 import { useMarketFilters } from "./use-market-filters";
 import type { ReactNode } from "react";
 import { MarketForm } from "./market-form";
-import { OtherQuoteTimes } from "./other-quote-times";
 import { MarketMap } from "./market-map";
 import { marketMapOfRange } from "./market-map-of-range";
 import type { MarketMapData } from "./market-map-of-range";
@@ -73,6 +72,7 @@ export function MarketView(props: MarketViewProps): ReactNode {
             classId={classId}
             task={props.task}
             sharedTime={sharedTime}
+            quotes={props.quotes}
             failed={failed}
           />
         )}
@@ -86,16 +86,6 @@ export function MarketView(props: MarketViewProps): ReactNode {
             sharedTime={sharedTime}
           />
         )}
-      {filters.view === "map" && (
-        <OtherQuoteTimes
-          quotes={props.quotes.filter(
-            (quote) =>
-              shown.some((row) => row.code === quote.code) ||
-              props.map.heldCodes.includes(quote.code),
-          )}
-          sharedTime={sharedTime}
-        />
-      )}
       <MarketNotes
         rows={shown}
         sharedTime={sharedTime}

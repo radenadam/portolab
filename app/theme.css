@@ -210,6 +210,7 @@
     --size-home-bar: 0.5rem;
     /* Fixed numeric columns let the date take the spare width in every table of closes and returns. */
     --width-close-column: 7rem;
+    --width-time-point-column: 11rem;
     --width-return-column: 6rem;
     /* Thin lines separate the parts of a page, as decision 0028 sets. A mark, such as focus, hover, or the current choice, must stand out from them. */
     --size-line: 1px;
@@ -441,6 +442,11 @@
     color: var(--color-link);
   }
 
+  /* The browser paints its tap highlight over the rectangular hit area, even when a control shows a circle or a pill. */
+  :root {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   /* The pointer turns into a hand over every control, so a reader with a mouse sees what reacts before clicking. A link has the hand already. e2e/expect-accessible-screen.ts checks every screen for it. */
   :is(
     button,
@@ -493,6 +499,9 @@
   button:disabled {
     background: var(--color-raised);
     color: var(--color-muted);
+  }
+
+  button:disabled[data-waiting] {
     cursor: progress;
   }
 

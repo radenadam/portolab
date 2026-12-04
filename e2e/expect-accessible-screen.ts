@@ -119,7 +119,7 @@ async function cursorProblems(page: Page): Promise<string[]> {
   });
 }
 
-/** The section "Interface behavior" of AGENTS.md asks a focus ring to follow the shape of its control, which axe does not check. The ring follows the corners of the box of a control, so a control that shows only an icon or a mark, such as a star or a close mark, without a box of its own needs round corners, as the ground of its hover has, or its ring draws a square box that the control never shows. This lists every such control with square corners. */
+/** Checks the native tap overlay and the shape of icon controls, which axe does not measure. A focus ring follows the control's corners, so a bare icon or mark needs round corners. */
 async function focusShapeProblems(page: Page): Promise<string[]> {
   return page.locator("body").evaluate((body) => {
     const controls =
@@ -143,8 +143,19 @@ async function focusShapeProblems(page: Page): Promise<string[]> {
     const problems: string[] = [];
     for (const element of body.querySelectorAll(controls)) {
       if (!element.checkVisibility({ visibilityProperty: true })) continue;
-      if (showsWords(element)) continue;
       const style = getComputedStyle(element);
+      const openingTag = element.outerHTML.slice(
+        0,
+        element.outerHTML.indexOf(">") + 1,
+      );
+      const tapHighlight = style.getPropertyValue(
+        "-webkit-tap-highlight-color",
+      );
+      if (tapHighlight !== "" && tapHighlight !== "rgba(0, 0, 0, 0)")
+        problems.push(
+          `${openingTag} shows a rectangular browser tap highlight.`,
+        );
+      if (showsWords(element)) continue;
       const drawsBox =
         style.backgroundColor !== "rgba(0, 0, 0, 0)" ||
         style.boxShadow !== "none" ||
@@ -154,13 +165,16 @@ async function focusShapeProblems(page: Page): Promise<string[]> {
             Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) >
               0,
         );
-      if (drawsBox) continue;
+      if (drawsBox) {
+        if (
+          element.matches("a, button") &&
+          element.querySelector("svg") !== null
+        )
+          problems.push(`${openingTag} draws a box around its icon.`);
+        continue;
+      }
       const radius = Number.parseFloat(style.borderTopLeftRadius);
       if (radius === 0) {
-        const openingTag = element.outerHTML.slice(
-          0,
-          element.outerHTML.indexOf(">") + 1,
-        );
         problems.push(
           `${openingTag} shows only an icon or a mark, but its corners are square, so its focus ring draws a box.`,
         );
@@ -170,7 +184,7 @@ async function focusShapeProblems(page: Page): Promise<string[]> {
   });
 }
 
-/** The section "Interface behavior" of AGENTS.md asks a box that scrolls to keep its scroll bar off its content, and nothing to scroll sideways where its content can fit or wrap, which axe does not check. This lists every visible box that scrolls sideways without the mark `data-scrolls-sideways` of a part that is meant to, such as a row of filters on a phone, apart from a formula, and every box that scrolls up and down whose text comes nearer to the edge of its scroll bar than the gap of a scroll box. */
+/** The section "Interface behavior" of AGENTS.md asks a box that scrolls to keep its scroll bar off its content, and nothing to scroll sideways where its content can fit or wrap, which axe does not check. This lists every visible box that scrolls sideways without the mark `data-scrolls-sideways` of a part that is meant to, apart from a formula or a phone's filter strip with a visible scrollbar, and every box that scrolls up and down whose text comes nearer to the edge of its scroll bar than the gap of a scroll box. */
 async function scrollProblems(page: Page): Promise<string[]> {
   return page.locator("body").evaluate((body, gap) => {
     // Playwright sends this function to the browser as its source, so it holds the helpers that it calls.
@@ -193,7 +207,7 @@ async function scrollProblems(page: Page): Promise<string[]> {
     // A formula shrinks before it scrolls, so one that still scrolls sideways is wider than its column at its smallest size, as decision 0070 allows.
     const mayScrollSideways = (element: Element): boolean =>
       element.querySelector(":scope > math") !== null ||
-      element.closest("[data-scrolls-sideways]") !== null;
+      element.matches("[data-scrolls-sideways]");
     const problems: string[] = [];
     for (const element of body.querySelectorAll("*")) {
       if (!element.checkVisibility({ visibilityProperty: true })) continue;
@@ -210,7 +224,12 @@ async function scrollProblems(page: Page): Promise<string[]> {
         0,
         element.outerHTML.indexOf(">") + 1,
       );
-      if (sideways > 0 && !mayScrollSideways(element))
+      const phoneStrip =
+        element.matches("[data-filter-strip]") &&
+        matchMedia("(width < 40rem)").matches;
+      if (sideways > 0 && phoneStrip && style.scrollbarWidth === "none")
+        problems.push(`${openingTag} hides its filter scrollbar.`);
+      if (sideways > 0 && !phoneStrip && !mayScrollSideways(element))
         problems.push(
           `${openingTag} scrolls sideways by ${String(sideways)} pixels.`,
         );

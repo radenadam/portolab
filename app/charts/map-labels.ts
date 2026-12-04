@@ -44,7 +44,7 @@ interface PointLabel {
 
 /** The labels of a map, in the order in which they take their places. */
 export interface MapLabels {
-  /** The names of the portfolio and every holding, which keep a place where no place follows every rule, as decision 0035 sets. */
+  /** The names of the portfolio and every holding, which try more places and may stand nearer a different point. */
   kept: readonly PointLabel[];
   /** The fixed labels of the map, each with its places in order of preference. A label takes the first place that follows every rule, or it is left out. A label with a wide text, such as a corner that the references of decision 0028 name in full on a desktop, takes it in a plot wide enough for it. */
   lines: readonly {
@@ -72,16 +72,14 @@ const bottomOverhang = 0.33;
 const wideTextShare = 0.4;
 // The gutter of the return marks can hold a kept name that has no place within the plot.
 export const keptNameRoom = 1.5;
-// Names keep their gap first and keep clear of marks and lines next, before they stay nearer their own point than another, as decision 0072 sets. A cost from ruleBroken on means a broken rule.
-const coverCost = 10000;
-const labelCoverCost = 1000000;
+// A cost from ruleBroken on means a name reads as belonging to a different point.
 const nearerCost = 1000;
 // A kept name without a clear place beside its mark tries places these distances farther from its mark, each with the steps of placesAroundMark.
 const fartherRooms = [2.9, 5];
 const ruleBroken = 100;
 const costPerDistance = 0.01;
 
-/** Places the labels of a map in a plot of a size in sizes of the text of the labels, as decisions 0035 and 0072 set. A label of a point sits beside its mark, clear of every mark and every line of data, nearer to its own point than to any other point, and with a gap from every other label. A name of the portfolio or a holding keeps the place that breaks the fewest rules when none follows them all, and a name of another point without such a place is left out. Each fixed label takes the first of its places that clears every mark, every line, and every label placed before it. The portfolio and every holding come first, then the fixed labels, then the other names. */
+/** Places the labels of a map in a plot of a size in sizes of the text of the labels, as decisions 0035 and 0072 set. A label of a point sits beside its mark, clear of every mark and every line of data, nearer to its own point than to any other point, and with a gap from every other label. The names of the portfolio and its holdings may stand nearer to another point, and every name must keep the drawing clear. Each fixed label takes the first of its places that clears every mark, every line, and every label placed before it. The portfolio and every holding come first, then the fixed labels, then the other names. */
 export function placeMapLabels(
   labels: MapLabels,
   plot: {
@@ -131,7 +129,7 @@ export function placeMapLabels(
       consider(place, 0);
     }
     if (isKept && (best === undefined || best.cost >= ruleBroken)) {
-      // A large dot can leave no room between its edge and a neighbor, so its name also tries the gutter beside the plot, places farther from its mark, and places nearer its mark before it reads as another point's name. A place over its own mark hides the point, so it comes last.
+      // A large dot can leave no room between its edge and a neighbor, so its name also tries the gutter beside the plot, places farther from its mark, and places nearer its mark before it reads as another point's name.
       for (const place of [
         ...placesAroundMark(mark),
         ...fartherRooms.flatMap((room) =>
@@ -146,7 +144,7 @@ export function placeMapLabels(
         consider({ ...place, dx: place.dx + shift }, keptNameRoom);
       }
     }
-    // A kept name keeps the place that breaks the fewest rules, as decision 0035 sets, and the costs of decision 0072 make that place clear of marks and lines wherever such a place exists.
+    // Priority names may stand nearer a different point, but every name leaves the drawing clear.
     if (
       best !== undefined &&
       Number.isFinite(best.cost) &&
@@ -175,7 +173,9 @@ export function placeMapLabels(
             canGrow,
           ),
         ) &&
-        !drawnLines.some((line) => crossesLine(inkOf(box), line, size)) &&
+        !drawnLines.some((line) =>
+          crossesLine(inkOf(box), line, { ...size, canGrow }),
+        ) &&
         !hitsLabel(box, placedBoxes, canGrow)
       ) {
         placedBoxes.push(box);
@@ -288,29 +288,24 @@ function costOf(
   // The padding separates names, but only their letters decide which point they read as belonging to.
   const ink = inkOf(box);
   const ownDistance = distanceToBox(ink, centerOf(mark, size));
-  // The costs of broken rules are whole numbers, whose sum is the same in any order of the marks, and the fraction of the distance joins them once, so the order of the points never moves a name.
-  let cost = 0;
-  if (hitsLabel(box, placedBoxes, map.canGrow)) {
-    cost += labelCoverCost;
-  }
-  for (const line of lines) {
-    if (crossesLine(ink, line, size)) {
-      cost += coverCost;
-    }
-  }
+  if (
+    hitsLabel(box, placedBoxes, map.canGrow) ||
+    lines.some((line) =>
+      crossesLine(ink, line, { ...size, canGrow: map.canGrow }),
+    ) ||
+    marks.some((other) =>
+      boxesOverlap(box, boxAround(other, size, other.selectionRadius)),
+    )
+  )
+    return Number.POSITIVE_INFINITY;
+  let nearerPoints = 0;
   for (const other of marks) {
-    const covers = boxesOverlap(box, boxAround(other, size));
-    if (other.key === mark.key) {
-      // A name over its own mark hides the point that it names, as a name over another name hides that name.
-      if (covers) cost += labelCoverCost;
-      continue;
-    }
-    if (covers) {
-      cost += coverCost;
-    }
-    if (distanceToBox(ink, centerOf(other, size)) <= ownDistance + markRoom) {
-      cost += nearerCost;
+    if (
+      other.key !== mark.key &&
+      distanceToBox(ink, centerOf(other, size)) <= ownDistance + markRoom
+    ) {
+      nearerPoints += 1;
     }
   }
-  return cost + costPerDistance * ownDistance;
+  return nearerPoints * nearerCost + costPerDistance * ownDistance;
 }

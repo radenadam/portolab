@@ -22,6 +22,7 @@ const texts: Record<
     studentPoint: (name: string) => string;
     table: string;
     pointTime: string;
+    pointDay: string;
     market: string;
     point: string;
     timeChart: string;
@@ -40,6 +41,7 @@ const texts: Record<
       `3 Nov 2026, 10.00 WIB: Portofolio ${name} -2,95% dan IHSG -3,02%`,
     table: "Tabel imbal hasil dari waktu ke waktu",
     pointTime: "3 Nov 2026, 10.00 WIB",
+    pointDay: "3 Nov 2026",
     market: "-3,02%",
     point: "3 Nov 2026, 10.00 WIB: Portofolio Anda -2,95% dan IHSG -3,02%",
     timeChart: "Grafik waktu",
@@ -57,6 +59,7 @@ const texts: Record<
       `Nov 3, 2026, 10:00 AM WIB: Portfolio of ${name} -2.95% and IHSG -3.02%`,
     table: "Table of returns over time",
     pointTime: "Nov 3, 2026, 10:00 AM WIB",
+    pointDay: "Nov 3, 2026",
     market: "-3.02%",
     point: "Nov 3, 2026, 10:00 AM WIB: Your portfolio -2.95% and IHSG -3.02%",
     timeChart: "Time chart",
@@ -123,6 +126,12 @@ for (const screen of screens) {
             screen.identity === "student"
               ? text.studentPoint(server.studentName)
               : text.point;
+          if (screen.name === "demonstration")
+            await expect(
+              page.locator(
+                `a[href="${server.classPath}/demonstration/analysis"]:visible`,
+              ),
+            ).toHaveCount(1);
           switch (screen.view) {
             case "class": {
               await expect(
@@ -219,7 +228,12 @@ async function expectSummarySnapshot(
   const details = card.locator("details");
   await details.getByText(text.table, { exact: true }).click();
   const endpoint = details.locator("tbody tr").last();
-  await expect(endpoint.getByRole("rowheader")).toHaveText(text.pointTime);
+  const heading = endpoint.getByRole("rowheader");
+  await expect(heading.locator("time")).toHaveText(text.pointTime);
+  await expect(heading.locator(":scope > span").first()).toHaveText(
+    text.pointDay,
+  );
+  await expect(heading.locator(":scope > span:visible")).toHaveCount(1);
   await expect(endpoint).toContainText(text.portfolio);
   await expect(endpoint).toContainText(text.market);
   expect(await layoutProblems(page)).toEqual([]);

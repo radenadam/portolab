@@ -106,13 +106,13 @@ Pilih baris mahasiswa untuk membuka halamannya, yang mempunyai {{label:grading_s
 
 ## workbook | Menyiapkan penilaian
 
-Pilih {{label:grading_export_link}} pada {{label:navigation_students_link}}. Berkas spreadsheet memuat seluruh mahasiswa kelas, ukuran yang tersedia, dan alasan ukuran yang belum tersedia. Urutannya mengikuti ukuran peringkat yang dipilih. Pencarian dan penyaring daftar tidak membatasi isi workbook.
+Pilih ikon {{label:grading_export_link}} pada {{label:navigation_students_link}}. Berkas spreadsheet memuat seluruh mahasiswa kelas, ukuran yang tersedia, dan alasan ukuran yang belum tersedia. Urutannya mengikuti ukuran peringkat yang dipilih. Pencarian dan penyaring daftar tidak membatasi isi workbook.
 
 Buka berkas dengan aplikasi spreadsheet Anda. Waktu pada workbook adalah waktu ekspor. Sebelum menilai, periksa waktu harga yang ditampilkan aplikasi dan periode bulan pada {{label:grading_analysis_label}} mahasiswa. Simpan hasil pada waktu penilaian yang Anda pilih agar Anda memiliki catatan hasil saat itu. Workbook memuat data mahasiswa, sehingga bagikan hanya kepada orang yang berwenang menilai.
 
 ## demonstration | Mendemonstrasikan di portofolio sendiri
 
-{{label:navigation_portfolio_link}} membuka portofolio demonstrasi kelas Anda, dengan {{label:trading_demonstration_summary_label}}, {{label:trading_demonstration_activity_label}}, dan {{label:trading_demonstration_analysis_label}}. Kas awalnya mengikuti kas awal kelas. Transaksi dari {{label:navigation_market_link}} saat Anda masuk sebagai dosen memakai portofolio ini.
+{{label:navigation_portfolio_link}} membuka portofolio demonstrasi kelas Anda, dengan {{label:trading_demonstration_summary_label}}, {{label:trading_demonstration_activity_label}}, dan {{label:trading_demonstration_analysis_label}}. Kas awalnya mengikuti kas awal kelas. Transaksi dari {{label:navigation_market_link}} saat Anda masuk sebagai dosen memakai portofolio ini. Tiket jual menunjukkan jumlah lot yang tersedia. Jika tidak ada lot yang tersedia, tiket menjelaskan alasannya dan menonaktifkan tombol pengiriman order.
 
 Gunakan portofolio itu untuk menunjukkan biaya order, perubahan bobot, dan pembacaan risiko di depan kelas. Mahasiswa tidak dapat membukanya. Portofolio ini tidak masuk statistik, peta kelas, penanda perhatian, peringkat, atau workbook, sehingga demonstrasi Anda tidak mengubah hasil kelas.
 

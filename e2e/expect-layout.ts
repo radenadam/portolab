@@ -632,7 +632,14 @@ function inspectLayout({
 
   function checkCells(): void {
     for (const cell of document.querySelectorAll("td, th")) {
-      if (isShown(cell) && cell.scrollWidth > cell.clientWidth + 1) {
+      if (!isShown(cell)) continue;
+      const cellEdge = paddingSpan(cell);
+      // A child can clip its text and still draw beyond its cell if the child's own box is wider than the cell.
+      const escaped = shownChildren(cell).some((child) => {
+        const span = paddingSpan(child);
+        return span.left < cellEdge.left - 1 || span.right > cellEdge.right + 1;
+      });
+      if (escaped || cell.scrollWidth > cell.clientWidth + 1) {
         problems.push({
           rule: "cells",
           text: `The cell ${nameOf(cell)} holds more than its column shows.`,

@@ -209,7 +209,7 @@
     stroke-width: calc(var(--size-mark) * 0.75);
   }
 
-  /* A label keeps a band of the ground of the panel around its letters, so it stays readable where it crosses a line or a mark. */
+  /* The outline keeps the labels legible over the lines of the grid. */
   .label,
   .lineLabel {
     paint-order: stroke;
@@ -238,8 +238,8 @@
   .coloredTip {
     composes: tip;
     border: var(--size-line) solid var(--color-line);
-    background: var(--color-panel);
-    color: var(--color-ink);
+    --chart-tip-background: var(--color-panel);
+    --chart-tip-ink: var(--color-ink);
     box-shadow: var(--shadow-popover);
   }
 

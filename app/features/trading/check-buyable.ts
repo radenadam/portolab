@@ -21,7 +21,19 @@ export function checkBuyable(
   code: string,
   date: string,
   stock: StockHistories,
-): Result<undefined, OrderFailure> {
+): Result<
+  undefined,
+  Extract<
+    OrderFailure,
+    {
+      kind:
+        | "missingUniverse"
+        | "outsideUniverse"
+        | "noPriceHistory"
+        | "tooFewReturns";
+    }
+  >
+> {
   const universe = purchaseUniverseOn(date);
   if (!universe.ok) {
     return universe;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { data, Form, Link, redirect } from "react-router";
+import { data, Form, redirect } from "react-router";
 import { clientAddressContext } from "~/client-address.server";
 import { databaseContext } from "~/database/database.server";
 import { FormFailure, SubmitButton, TextField } from "~/form";
@@ -139,9 +139,6 @@ export default function SignInPage({
       <p className={formStyles["hint"]}>
         {m.accounts_forgot_password_notice()}
       </p>
-      <Link to="/join" className={formStyles["link"]}>
-        {m.accounts_join_link()}
-      </Link>
     </FormPage>
   );
 }

@@ -1,10 +1,25 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessibleScreen } from "./expect-accessible-screen.ts";
+import { mapLabelProblems } from "./expect-map-labels-clear.ts";
 import { styleOrderProblems } from "./style-order-problems.ts";
 
 // The styles of the app lie in cascade layers, which expectAccessibleScreen checks, so the styles of a page of a test do too.
-const layeredStart = "@layer theme, parts, features; @layer theme {";
+const layeredStart =
+  "@layer theme, parts, features; @layer theme { :root { -webkit-tap-highlight-color: transparent; }";
 const layeredEnd = "}";
+
+test("detects a priority label that covers another point", async ({ page }) => {
+  await page.setContent(
+    '<svg viewBox="0 0 100 60" width="100" height="60"><circle cx="56" cy="27" r="5"/><text x="20" y="32" data-map-label="point"><tspan>BBCA</tspan></text></svg>',
+  );
+  expect(await mapLabelProblems(page.locator("svg"))).toEqual([
+    "BBCA covers a point.",
+  ]);
+  await page.locator("circle").evaluate((point) => {
+    point.setAttribute("cy", "48");
+  });
+  expect(await mapLabelProblems(page.locator("svg"))).toEqual([]);
+});
 
 for (const short of [false, true]) {
   test(
@@ -55,6 +70,18 @@ const cursorCases = [
     name: "rejects a part that shows a hand but is not a control",
     extra: '<p style="cursor: pointer">Only informs</p>',
     failure: "shows a hand but is not a control.",
+  },
+  {
+    name: "rejects a control with a native tap highlight",
+    extra:
+      '<button type="button" style="-webkit-tap-highlight-color: blue">Tap</button>',
+    failure: "shows a rectangular browser tap highlight.",
+  },
+  {
+    name: "rejects a border around a control that shows only an icon",
+    extra:
+      '<a href="#download" aria-label="Download" style="border: 1px solid black"><svg aria-hidden="true" width="24" height="24"><path d="M0 0L24 24"/></svg></a>',
+    failure: "draws a box around its icon.",
   },
 ] as const;
 
@@ -145,8 +172,9 @@ const scrollCases = [
 
 for (const { name, extra, failure } of scrollCases) {
   test(name, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 768 });
     await page.setContent(`<!doctype html>
-      <html lang="en"><head><title>Scroll boxes</title><style>${layeredStart}
+      <html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scroll boxes</title><style>${layeredStart}
         :root { --size-touch-target: 44px; }
         body { background: white; color: black; }
         .scroll-box { overflow: auto; padding-inline: 8px; height: 40px; width: 120px; }
@@ -155,17 +183,31 @@ for (const { name, extra, failure } of scrollCases) {
         .formula { display: inline-flex; overflow-x: auto; overflow-y: hidden; max-inline-size: 60px; }
       ${layeredEnd}</style></head><body><main><h1>Scroll boxes</h1>
         <div class="scroll-box" tabindex="0"><p style="margin: 0; text-align: right">One</p><p style="margin: 0; text-align: right">Two</p><p style="margin: 0; text-align: right">Three</p></div>
-        <div class="filters" tabindex="0" data-scrolls-sideways><span>All · 9</span><span>Waiting · 0</span><span>Filled · 6</span></div>
+        <div class="filters" tabindex="0" data-filter-strip><span>All · 9</span><span>Waiting · 0</span><span>Filled · 6</span></div>
         <span class="formula" tabindex="0"><math><mi>x</mi><mo>=</mo><mn>1234567890123</mn></math></span>
         ${extra}
       </main></body></html>`);
-    if (failure === undefined) await expectAccessibleScreen(page);
-    else await expect(expectAccessibleScreen(page)).rejects.toThrow(failure);
+    if (failure === undefined) {
+      await expectAccessibleScreen(page);
+      await page.setViewportSize({ width: 768, height: 900 });
+      await expect(expectAccessibleScreen(page)).rejects.toThrow(
+        "scrolls sideways",
+      );
+      await page.setViewportSize({ width: 360, height: 768 });
+      await page
+        .locator("[data-filter-strip]")
+        .evaluate((strip: HTMLElement) => {
+          strip.style.scrollbarWidth = "none";
+        });
+      await expect(expectAccessibleScreen(page)).rejects.toThrow(
+        "hides its filter scrollbar",
+      );
+    } else await expect(expectAccessibleScreen(page)).rejects.toThrow(failure);
   });
 }
 
 const theme =
-  "@layer theme, parts, features; @layer theme { :root { --size-touch-target: 44px; } body { background: white; color: black; } }";
+  "@layer theme, parts, features; @layer theme { :root { --size-touch-target: 44px; -webkit-tap-highlight-color: transparent; } body { background: white; color: black; } }";
 const head = '<thead class="_head_bbbbb_9 _text_aaaaa_2">';
 
 const styleOrderCases = [

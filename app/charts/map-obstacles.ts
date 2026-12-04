@@ -13,12 +13,12 @@ export function mapObstacles(
   hasLevel: boolean,
 ): { marks: LabelledMark[]; lines: LabelledLine[] } {
   const marks: LabelledMark[] = [];
-  for (const { point, placed } of drawn) {
+  for (const { point, placed, kind } of drawn) {
     marks.push({
       key: point.key,
       position: placed.position,
       outerRadius: placed.outerRadius,
-      selectionRadius: placed.outerRadius + markReach,
+      selectionRadius: placed.outerRadius + (kind === "own" ? 0 : markReach),
     });
     const target = drawn.find(
       (candidate) => candidate.point.key === point.arrowTo,

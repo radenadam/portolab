@@ -149,12 +149,14 @@ export function SubmitButton({
   className = styles["button"],
   children,
   pressed,
+  disabled = false,
 }: {
   label: string;
   /** The look of the button where a form stands in another part than a page, such as an item of a menu. */
   className?: string | undefined;
   children?: ReactNode;
   pressed?: boolean;
+  disabled?: boolean;
 }): ReactNode {
   const navigationState = useNavigation().state;
   // A click sends the form, and so does Enter in a field, which clicks the first submit button of its form. The page starts to change after the click, and the button waits until it is idle again, because after the answer the next page still loads, and a tap then would send the form again too.
@@ -165,7 +167,8 @@ export function SubmitButton({
   return (
     <button
       type="submit"
-      disabled={isWaiting}
+      disabled={disabled || isWaiting}
+      data-waiting={isWaiting ? "" : undefined}
       className={className}
       aria-label={children === undefined ? undefined : label}
       aria-pressed={pressed}

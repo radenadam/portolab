@@ -106,13 +106,13 @@ Select a student's row to open their pages, which have {{label:grading_summary_l
 
 ## workbook | Prepare grading
 
-Choose {{label:grading_export_link}} in {{label:navigation_students_link}}. The spreadsheet contains every student in the class, available measures, and reasons for unavailable measures. Its order follows the selected ranking measure. List search and filters do not restrict the workbook.
+Choose the {{label:grading_export_link}} icon in {{label:navigation_students_link}}. The spreadsheet contains every student in the class, available measures, and reasons for unavailable measures. Its order follows the selected ranking measure. List search and filters do not restrict the workbook.
 
 Open the file in your spreadsheet application. The time in the workbook is its export time. Before grading, check the quote times shown in the app and the monthly period in the student's {{label:grading_analysis_label}}. Save an export at your chosen grading time to keep a record of results then. The workbook contains student data, so share it only with people authorised to grade.
 
 ## demonstration | Demonstrate in your own portfolio
 
-{{label:navigation_portfolio_link}} opens your class demonstration portfolio, with {{label:trading_demonstration_summary_label}}, {{label:trading_demonstration_activity_label}}, and {{label:trading_demonstration_analysis_label}}. Its starting cash follows the class starting cash. Trades from {{label:navigation_market_link}} while you are signed in as a lecturer use this portfolio.
+{{label:navigation_portfolio_link}} opens your class demonstration portfolio, with {{label:trading_demonstration_summary_label}}, {{label:trading_demonstration_activity_label}}, and {{label:trading_demonstration_analysis_label}}. Its starting cash follows the class starting cash. Trades from {{label:navigation_market_link}} while you are signed in as a lecturer use this portfolio. A sell ticket shows how many lots are available. If none are available, the ticket explains why and disables submission.
 
 Use it to show order costs, changing weights, and reading risk in class. Students cannot open it. It is excluded from class statistics, the class map, attention flags, rankings, and the workbook, so your demonstration does not change class results.
 

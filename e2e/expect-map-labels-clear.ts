@@ -7,13 +7,13 @@ export async function expectMapLabelsClear(map: Locator): Promise<void> {
 }
 
 /** Lists each label of a drawing that covers another label, a mark, or a line of the map. */
-async function mapLabelProblems(map: Locator): Promise<string[]> {
+export async function mapLabelProblems(map: Locator): Promise<string[]> {
   return map.evaluate(async (element) => {
     await document.fonts.ready;
     // Playwright sends this function to the browser as its source, so it holds the helpers that it calls.
     const boxOf = (part: Element, withStroke: boolean): DOMRect => {
       const ink = part.querySelector("tspan") ?? part;
-      const rectangle = ink.getBoundingClientRect();
+      const rectangle = part.getBoundingClientRect();
       const style = getComputedStyle(ink);
       const stroke =
         withStroke && style.stroke !== "none"

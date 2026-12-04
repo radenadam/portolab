@@ -47,15 +47,16 @@ export function HomeRisk({
             </ConceptHelp>
           )}
         </div>
-        {reader.kind === "owner" && (
-          <Link
-            to={measuresPath(classId, portfolioKindForReader(reader))}
-            className={styles["cardLink"]}
-          >
-            {m.trading_home_analysis_link()}
-            <span aria-hidden="true">›</span>
-          </Link>
-        )}
+        {reader.kind === "owner" &&
+          portfolioKindForReader(reader) === "membership" && (
+            <Link
+              to={measuresPath(classId, portfolioKindForReader(reader))}
+              className={styles["cardLink"]}
+            >
+              {m.trading_home_analysis_link()}
+              <span aria-hidden="true">›</span>
+            </Link>
+          )}
       </div>
       {!result.ok && (
         <p className={styles["note"]}>

@@ -11,7 +11,13 @@ import type { TicketDraft } from "./use-ticket-draft";
 import styles from "./ticket.module.css";
 import { TicketSchedule } from "./ticket-schedule";
 
-export function TicketKind({ draft }: { draft: TicketDraft }): ReactNode {
+export function TicketKind({
+  draft,
+  canPlace,
+}: {
+  draft: TicketDraft;
+  canPlace: boolean;
+}): ReactNode {
   const { values, ticket } = draft;
   const { quote, day } = ticket;
   const options = priceKindOptions();
@@ -54,7 +60,7 @@ export function TicketKind({ draft }: { draft: TicketDraft }): ReactNode {
           failure={values.priceKindFailure}
         />
       )}
-      {values.priceKind === "market" && (
+      {canPlace && values.priceKind === "market" && (
         <p className={styles["muted"]}>
           {ticket.canFillNow ? (
             <NumberText>

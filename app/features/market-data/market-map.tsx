@@ -26,6 +26,7 @@ import type { MarketFilters } from "./market-filters";
 import { marketSearch } from "./market-search";
 import { stockPath } from "./stock-path";
 import { QuoteTime } from "./quote-time";
+import { OtherQuoteTimes } from "./other-quote-times";
 import styles from "./market-map.module.css";
 
 export function MarketMap({
@@ -36,6 +37,7 @@ export function MarketMap({
   classId,
   task,
   sharedTime,
+  quotes,
   failed,
 }: {
   rows: readonly MarketRow[];
@@ -45,11 +47,32 @@ export function MarketMap({
   classId: ClassId;
   task: LessonTask | undefined;
   sharedTime: Date | undefined;
+  quotes: ReturnType<typeof readMarket>["quotes"];
   failed: ReadonlySet<string>;
 }): ReactNode {
   const { axis, riskLabel, returnLabel, points, market, omitted, returnPath } =
     marketMapPoints({ rows, map, reference, filters, classId, task });
   const corners = marketMapCorners();
+  const quoteByCode = new Map(quotes.map((quote) => [quote.code, quote]));
+  const held = new Set(map.heldCodes);
+  const heldQuotes = quotes.filter((quote) => held.has(quote.code));
+  const pointNote = (key: string): ReactNode => {
+    if (key === "portfolio")
+      return <OtherQuoteTimes quotes={heldQuotes} sharedTime={sharedTime} />;
+    const quote = quoteByCode.get(key);
+    return (
+      <>
+        {quote !== undefined && (
+          <QuoteTime quotedAt={quote.quotedAt} sharedTime={sharedTime} below />
+        )}
+        {failed.has(key) && (
+          <span className={styles["missed"]}>
+            {m.market_data_missed_label()}
+          </span>
+        )}
+      </>
+    );
+  };
   return (
     <section
       className={styles["panel"]}
@@ -128,6 +151,7 @@ export function MarketMap({
           up={{ style: "change", toValue: cumulativeReturn }}
           labelledBy="market-map-title"
           coloredValues
+          pointNote={pointNote}
           levelLabel={m.app_map_value_part({
             name: marketIndex.code,
             value: formatSignedPercent(market.up).text,
@@ -159,7 +183,6 @@ export function MarketMap({
           <tbody>
             {[...(market === undefined ? [] : [market]), ...points].map(
               (item) => {
-                const quote = rows.find((row) => row.code === item.key)?.quote;
                 return (
                   <tr key={item.key}>
                     <th scope="row">
@@ -170,15 +193,6 @@ export function MarketMap({
                           {item.name}
                         </Link>
                       )}
-                      {quote !== undefined && (
-                        <QuoteTime
-                          quotedAt={quote.quotedAt}
-                          sharedTime={sharedTime}
-                        />
-                      )}
-                      {failed.has(item.key) && (
-                        <span>{m.market_data_missed_label()}</span>
-                      )}
                     </th>
                     <td>
                       <NumberText>{axis.format(item.across)}</NumberText>
@@ -188,6 +202,7 @@ export function MarketMap({
                         colored
                         change={formatSignedPercent(item.up)}
                       />
+                      {pointNote(item.key)}
                     </td>
                   </tr>
                 );

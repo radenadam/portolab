@@ -22,6 +22,25 @@
     color: var(--color-muted);
     font-size: var(--text-small);
   }
+  /* The fixed date column can show a whole timestamp only where the chart leaves room for the values too. The plot's tooltip always has the full timestamp. */
+  .pointMoment {
+    display: none;
+  }
+
+  @container (width >= 27rem) {
+    .fixedTable:has(.pointMoment) {
+      --time-chart-date-width: var(--width-time-point-column);
+    }
+
+    .pointDate {
+      display: none;
+    }
+
+    .pointMoment {
+      display: inline;
+    }
+  }
+
   .tableCard p {
     margin-block-end: var(--space-3);
     color: var(--color-muted);

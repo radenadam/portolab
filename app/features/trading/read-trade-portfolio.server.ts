@@ -24,7 +24,6 @@ import { monthSpanOf } from "~/features/measures/month-span";
 import type { Portfolio } from "./portfolio-store.server";
 import { isOpenOrder } from "./open-orders";
 import { checkBuyable } from "./check-buyable";
-import type { OrderFailure } from "./order";
 import type { OrderTradingDay, TradingDayFailure } from "./order-trading-day";
 
 /** Only open orders affect a draft, so the browser needs no completed orders or reasons. */
@@ -54,7 +53,8 @@ export function readTradePortfolio(
   const stocks: (HeldStock &
     StockHistory & {
       quotedAt: Date;
-      buyable: Result<undefined, OrderFailure>;
+      buyable:
+        ReturnType<typeof checkBuyable> | Result<undefined, TradingDayFailure>;
     })[] = [];
   const unpriced: string[] = [];
   for (const stockCode of codes) {

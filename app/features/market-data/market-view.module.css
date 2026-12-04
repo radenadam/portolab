@@ -161,11 +161,7 @@
     border: 0;
   }
   .chipList {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: var(--space-1);
-    max-inline-size: 100%;
+    composes: strip from "../../filter-strip.module.css";
   }
   .sectors legend {
     font-size: var(--text-small);
@@ -283,6 +279,7 @@
     text-decoration: none;
   }
   .stockLink > div {
+    min-inline-size: 0;
     flex-wrap: nowrap;
     align-items: center;
   }
@@ -331,13 +328,6 @@
   }
   .emptyLink {
     composes: standalone-link from global;
-  }
-  /* A desktop shows every sector as the references draw the chips, and a phone scrolls them in one row. */
-  @media (width >= 60rem) {
-    .chipList {
-      flex-wrap: wrap;
-      overflow-x: visible;
-    }
   }
   @media (width < 74rem) {
     .tableReference {

@@ -23,6 +23,7 @@ const texts: Record<
     risk: string;
     vertical: readonly string[];
     missing: string;
+    indexClock: string;
     corners: readonly string[];
   }
 > = {
@@ -53,6 +54,7 @@ const texts: Record<
     ],
     missing:
       "Perubahan harga IHSG belum tersedia. Peta memerlukan harga tertunda setelah penutupan pada atau sebelum 14 Oktober 2026. Periksa kembali setelah pembaruan harga dan riwayat menyimpan keduanya.",
+    indexClock: "16.00 WIB",
     corners: [
       "Tenang, naik",
       "Lebih tenang dari pasar, naik",
@@ -91,6 +93,7 @@ const texts: Record<
     ],
     missing:
       "The price change of IHSG is unavailable. The map needs a delayed price after a close on or before October 14, 2026. Check again when price and history updates store both.",
+    indexClock: "4:00 PM WIB",
     corners: [
       "Calmer, rising",
       "Calmer than the market, rising",
@@ -165,6 +168,12 @@ for (const locale of locales)
         expect(html).toContain("mapRange=");
         expect(html).toContain("/stocks/BBCA?returnTo=");
         expect(html).toContain("GOTO");
+        const indexRow = /<tr><th scope="row">IHSG<\/th>.*?<\/tr>/u.exec(
+          html,
+        )?.[0];
+        expect(indexRow?.replaceAll(/ class="[^"]*"/gu, "")).toContain(
+          `<time dateTime="2026-10-30T09:00:05.000Z">${texts[locale].indexClock}</time>`,
+        );
         expect(html).not.toContain('id="stocks-heading"');
       }
     }

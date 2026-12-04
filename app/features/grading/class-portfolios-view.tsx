@@ -112,14 +112,13 @@ export function ClassPortfoliosView({
             </Form>
             {all.length > 0 && (
               <a
-                className={[styles["button"], styles["export"]].join(" ")}
+                className={styles["export"]}
                 href={`${portfoliosWorkbookPath(classId)}?measure=${options.measure}`}
                 aria-label={m.grading_export_link()}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" />
                 </svg>
-                <span>{m.grading_export_link()}</span>
               </a>
             )}
           </div>

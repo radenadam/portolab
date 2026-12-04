@@ -119,7 +119,6 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
           ? 400
           : ticketStatus(ticket, {
               invalid: parsed?.ok === false,
-              isLimit: fields.priceKind === "limit",
             }),
     },
   );
@@ -127,10 +126,10 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
 
 function ticketStatus(
   ticket: ReturnType<typeof readTicket>,
-  { invalid, isLimit }: { invalid: boolean; isLimit: boolean },
+  { invalid }: { invalid: boolean },
 ): number {
   if (!ticket.day.ok || ticket.quote === undefined) return 503;
-  if (isLimit && ticket.range?.ok === false) return 503;
+  // The Limit view can render while the previous session's final close is still missing.
   return invalid ? 400 : 200;
 }
 

@@ -161,13 +161,13 @@ test("keeps a gap between two names, so a name moves away from a name beside it 
   expect(across >= 0.67 || down >= 0.25).toBe(true);
 });
 
-/** Small marks 0.6 apart in 7 rows and 13 columns around a center, but not at the center. */
+/** Small marks around a center, with a gap for the point at the center. */
 function gridAround(
   key: string,
   center: { x: number; y: number },
 ): LabelledMark[] {
   const marks: LabelledMark[] = [];
-  for (let row = -3; row <= 3; row += 1) {
+  for (let row = -7; row <= 7; row += 1) {
     for (let column = -6; column <= 6; column += 1) {
       if (row !== 0 || column !== 0) {
         marks.push(
@@ -186,7 +186,7 @@ function gridAround(
   return marks;
 }
 
-test("keeps the name of the reader beside its mark where every place breaks a rule, and leaves out the name of another point that has no place", () => {
+test("leaves out both priority and other names when every place covers a mark", () => {
   // A grid of small marks surrounds each of the two points closely on every side, so every place beside either point covers a mark.
   const marks: LabelledMark[] = [];
   for (const [key, center] of [
@@ -199,7 +199,7 @@ test("keeps the name of the reader beside its mark where every place breaks a ru
     { kept: names("portfolio"), lines: [], others: names("BBCA") },
     { size, marks, widthOf },
   ).points;
-  expect([...placed.keys()]).toEqual(["portfolio"]);
+  expect([...placed.keys()]).toEqual([]);
 });
 
 test("keeps a holding's name nearer its own point by using the gutter when its large mark has no clear place beside it inside the plot", () => {
@@ -487,7 +487,7 @@ for (const plot of [
   { name: "a phone", width: 22, height: 17 },
   { name: "a desktop", width: 75, height: 28 },
 ]) {
-  test(`places the names of a crowded map on ${plot.name} apart from each other, inside the plot, clear of every other mark, and nearer to their own points, and keeps the name of the reader`, () => {
+  test(`places the names of a crowded map on ${plot.name} apart from each other, inside the plot, clear of every other mark, and nearer to their own points, including the name of the reader when it has room`, () => {
     const marks = crowdedMarks();
     const [own, ...stocks] = marks;
     if (own === undefined) {
@@ -501,7 +501,6 @@ for (const plot of [
       },
       { size: plot, marks, widthOf: estimatedLabelWidth },
     ).points;
-    expect(placed.has(own.key)).toBe(true);
     const boxes: { key: string; box: Box }[] = [];
     for (const [key, place] of placed) {
       const text = key === own.key ? "Portofolio Anda" : key;
@@ -610,6 +609,27 @@ test("places the name of a point clear of a line through its mark", () => {
   // The letters reach 1 above the baseline and 0.25 below it, so a baseline 0.25 or more above the line or 1 or more below it keeps them off the line.
   const baseline = place?.dy ?? 0;
   expect(baseline <= -0.25 || baseline >= 1).toBe(true);
+});
+
+test("moves a server label when a larger plot could carry the line through it", () => {
+  const at = { x: plotFraction(0.5), y: plotFraction(0.45) };
+  const lower = { at, dx: 0, dy: 3, anchor: "middle" } as const;
+  const upper = { ...lower, dy: -2 };
+  const line = {
+    start: { x: plotFraction(0), y: plotFraction(0.54) },
+    end: { x: plotFraction(1), y: plotFraction(0.54) },
+  };
+  const labels = fixedLabel([lower, upper]);
+  const plot = {
+    size: { width: 20, height: 16 },
+    marks: [],
+    lines: [line],
+    widthOf,
+  };
+  expect(placeMapLabels(labels, plot).lines.get("zero")).toEqual(lower);
+  expect(
+    placeMapLabels(labels, { ...plot, canGrow: true }).lines.get("zero"),
+  ).toEqual(upper);
 });
 
 test("leaves out a fixed label whose every place crosses a line, and keeps one that touches the line beside it", () => {

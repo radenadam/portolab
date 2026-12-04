@@ -41,8 +41,9 @@ const drawOrder: Record<MarkKind, number> = {
 };
 
 // Every length around the plot is a multiple of the size of the text of its marks, so the map keeps its proportions when a reader enlarges the text.
-const tickBaseline = 1.5;
-const titleBaseline = 3;
+// Risk ticks must clear the outer ring of a point near the bottom of the plot.
+const tickBaseline = 2;
+const titleBaseline = 3.5;
 
 /** Maps with different subjects share axes and label placement. A hidden text lets the browser measure labels in the font that draws them. */
 export function MapDrawing({

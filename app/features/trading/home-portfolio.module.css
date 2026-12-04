@@ -31,6 +31,10 @@
     padding: var(--space-4);
   }
 
+  .holdings {
+    container-type: inline-size;
+  }
+
   .cardTitle,
 /* The label of the value stands as far from its "?" as the references draw it, and the title of a card stands farther. */
 .valueLabel {
@@ -394,13 +398,17 @@
     }
   }
 
-  @media (width >= 73.75rem) {
+  /* The full holdings table needs room for eight columns, even when a desktop rail takes part of the viewport. */
+  @container (width >= 68rem) {
     .desktopHoldings {
       display: block;
     }
     .phoneHoldings {
       display: none;
     }
+  }
+
+  @media (width >= 73.75rem) {
     .columns {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr);
     }

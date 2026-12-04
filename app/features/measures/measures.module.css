@@ -86,11 +86,12 @@
   .returns table {
     table-layout: fixed;
   }
+  /* On a phone, the date needs at least as much room as either numeric column. The tables keep the same column widths so their rows can be compared. */
   .returns :is(th, td):nth-child(2) {
-    inline-size: var(--width-close-column);
+    inline-size: min(var(--width-close-column), 33%);
   }
   .returns :is(th, td):nth-child(3) {
-    inline-size: var(--width-return-column);
+    inline-size: min(var(--width-return-column), 33%);
   }
 
   /* A few values of equal weight stand in a grid of four columns on a desktop and two on a phone, each under a small muted label, as decision 0026 sets. The width of a column is the one at which four fit beside each other in the main column of a desktop, and two on a phone. */

@@ -42,7 +42,10 @@ import { chosenPassword } from "./accounts.ts";
 import { createClassStudent } from "./create-class-student.ts";
 
 /** The shared server's market must stay unchanged while a test replays recorded quotes or a past market date. */
-export async function recordedMarketServer(marketNow?: Date) {
+export async function recordedMarketServer(
+  marketNow?: Date,
+  indexQuotedAt?: Date,
+) {
   const root = join(import.meta.dirname, "..");
   const database = openDatabase(":memory:", join(root, migrationsFolderName));
   try {
@@ -154,7 +157,7 @@ export async function recordedMarketServer(marketNow?: Date) {
           code: "IHSG",
           level: indexPoints(4904.29),
           previousLevel: indexPoints(5096.83),
-          quotedAt: measuredAt,
+          quotedAt: indexQuotedAt ?? measuredAt,
         },
       ],
       measuredAt,

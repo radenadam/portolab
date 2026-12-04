@@ -99,7 +99,7 @@ for (const locale of locales) {
     }));
     const html = render(points, locale);
     expect(html).toContain(
-      `<th scope="row"><time dateTime="2026-11-03T03:00:00.000Z">${text.currentTime}</time></th>`,
+      `<th scope="row"><span>${text.rows.at(-1)?.[0] ?? ""}</span><span><time dateTime="2026-11-03T03:00:00.000Z">${text.currentTime}</time></span></th>`,
     );
     expect(html).toContain(
       `<text x="100%" y="100%" dy="1.5em" text-anchor="end">${text.currentClock}</text>`,
@@ -118,7 +118,7 @@ for (const locale of locales) {
       `<text x="0%" y="100%" dy="1.5em" text-anchor="start">${text.dates[0]}</text><text x="50%" y="100%" dy="1.5em" text-anchor="middle">${text.dates[1]}</text><text x="100%" y="100%" dy="1.5em" text-anchor="end">${text.dates[2]}</text>`,
       line("M0 24.48L50 6.9L100 91.99", "91.99%") +
         line("M0 24.48L50 27.82L100 93.1", "93.1%"),
-      `<details><summary>${text.tableLabel}</summary><table><colgroup><col style="width:var(--width-close-column)"/><col style="width:var(--width-return-column)"/><col/></colgroup><thead><tr><th scope="col">${text.dateLabel}</th><th scope="col">${text.portfolio}</th><th scope="col">IHSG</th></tr></thead><tbody>${text.rows
+      `<details><summary>${text.tableLabel}</summary><table><colgroup><col style="width:var(--time-chart-date-width, var(--width-close-column))"/><col style="width:var(--width-return-column)"/><col/></colgroup><thead><tr><th scope="col">${text.dateLabel}</th><th scope="col">${text.portfolio}</th><th scope="col">IHSG</th></tr></thead><tbody>${text.rows
         .map(
           ([date, portfolio, market]) =>
             `<tr><th scope="row">${date}</th><td>${portfolio}</td><td>${market}</td></tr>`,

@@ -435,7 +435,7 @@
     background: var(--color-sell-hover);
   }
 
-  /* While the order waits for its answer, the button shows the look of waiting of app/theme.css instead of the color of its side, so a reader on a touch screen sees the wait. */
+  /* A blocked order and a sent order waiting for its answer use the disabled button colors from app/theme.css. */
   [data-side] .submit:disabled {
     background: var(--color-raised);
     color: var(--color-muted);
