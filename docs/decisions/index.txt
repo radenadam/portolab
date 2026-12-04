@@ -71,3 +71,4 @@
 0071-styles-take-their-order-from-cascade-layers.md
 0072-a-label-of-a-chart-covers-no-mark-line-or-label.md
 0073-the-reviewer-runs-on-sonnet-at-high-effort.md
+0074-the-reviewer-returns-to-opus-at-medium-effort.md
