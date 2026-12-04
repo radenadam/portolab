@@ -1,4 +1,5 @@
 import { holdClientScripts } from "./hold-client-scripts.ts";
+import { expectNumbersOnOneLine } from "./expect-numbers-on-one-line.ts";
 import { expectNoDataRequests } from "./expect-no-data-requests.ts";
 import { captureScreens } from "./capture-screens.ts";
 import type { Page } from "@playwright/test";
@@ -375,13 +376,9 @@ async function captureActivity(
     fromTop: true,
     check: async () => {
       expect(await layoutProblems(student)).toEqual([]);
-      const clockLines = await student
-        .locator("time > [data-number]:visible")
-        .evaluateAll((clocks) =>
-          clocks.map((clock) => clock.getClientRects().length),
-        );
-      expect(clockLines.length).toBeGreaterThan(0);
-      expect(clockLines.every((lines) => lines === 1)).toBe(true);
+      await expectNumbersOnOneLine(
+        student.locator("time > [data-number]:visible"),
+      );
     },
   });
 }

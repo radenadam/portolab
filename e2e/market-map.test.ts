@@ -67,10 +67,10 @@ for (const locale of locales)
     browser,
   }, testInfo) => {
     // The index update can arrive before the stock update. Replaying that minute keeps the map in range when these recorded quotes are old.
-    const server = await recordedMarketServer(
-      new Date("2026-11-03T03:00:00Z"),
-      new Date("2026-11-03T02:59:00Z"),
-    );
+    const server = await recordedMarketServer({
+      recordedAt: new Date("2026-11-03T03:00:00Z"),
+      indexQuotedAt: new Date("2026-11-03T02:59:00Z"),
+    });
     const student = await newDevice(browser, locale, { siteUrl: server.url });
     const native = await newDevice(browser, locale, {
       siteUrl: server.url,

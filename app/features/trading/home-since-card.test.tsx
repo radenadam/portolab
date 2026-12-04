@@ -81,7 +81,7 @@ for (const locale of locales) {
         classId={classId}
         now={now}
         orders={[]}
-        failure={refused.failure}
+        failure={{ before: refused.failure }}
       />,
     );
     expect(error.replace(/<[^>]+>/g, "")).toContain(

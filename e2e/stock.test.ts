@@ -1,4 +1,5 @@
 import { screenshotFullHeight } from "./screenshot-full-height.ts";
+import { stockRangeStatistic } from "./stock-range-statistic.ts";
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { tokenColor } from "./token-color.ts";
@@ -196,15 +197,8 @@ async function openHeldStock(
   return { student, classPath, path };
 }
 
-function rangeStatistic(page: Page, help: string) {
-  return page
-    .locator("dt")
-    .filter({ has: page.getByRole("button", { name: help, exact: true }) })
-    .locator("..");
-}
-
 async function rangeLabelGap(page: Page, help: string): Promise<number> {
-  const statistic = rangeStatistic(page, help);
+  const statistic = stockRangeStatistic(page, help);
   const track = await statistic.getByRole("img").boundingBox();
   const labels = await statistic.locator("dd > svg + span").boundingBox();
   if (track === null || labels === null)
@@ -349,7 +343,7 @@ for (const locale of locales) {
         expect(day.top).toBeCloseTo(rangeGroup.top, 0);
         const tracks = await Promise.all(
           [text.dayHelp, text.rangeHelp].map((name) =>
-            rangeStatistic(student, name).getByRole("img").boundingBox(),
+            stockRangeStatistic(student, name).getByRole("img").boundingBox(),
           ),
         );
         const [dayTrack, yearTrack] = tracks;

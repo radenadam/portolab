@@ -46,7 +46,7 @@ The comparison builds main at `91c0bb5` and the merged design pass on the same m
 | --------------------------- | --------------: | ----------------: | -------: | ---------: |
 | Shared code                 |          143.57 |            144.35 |     8.26 |       9.81 |
 | Learning overlay            |          198.23 |            205.56 |    18.00 |      21.36 |
-| Class home                  |          241.55 |            250.26 |    27.74 |      31.82 |
+| Class home                  |          241.55 |            250.29 |    27.74 |      31.82 |
 | Course calendar             |          199.81 |            206.91 |    18.00 |      21.36 |
 | Learning sessions           |          199.31 |            206.77 |    18.00 |      21.36 |
 | Price guide                 |          198.46 |            205.79 |    18.00 |      21.36 |
@@ -68,7 +68,7 @@ The comparison builds main at `91c0bb5` and the merged design pass on the same m
 | Lecturer's student analysis |          231.80 |            243.31 |    23.41 |      28.48 |
 | Lecturer's student journal  |          213.36 |            221.52 |    21.54 |      25.53 |
 | Student password reset      |          199.05 |            206.37 |    18.00 |      21.36 |
-| All client assets           |          329.22 |            335.91 |    46.73 |      52.20 |
+| All client assets           |          329.22 |            335.94 |    46.73 |      52.20 |
 
 ## Alternatives
 

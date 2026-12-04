@@ -333,7 +333,10 @@ for (const locale of locales) {
     await expect(practiceProgress(page)).toHaveText(text.failed);
     for (const formula of text.tinyFormulas)
       await expect(
-        page.getByText(formula, { exact: true }).first(),
+        page
+          .locator("main math:visible")
+          .getByText(formula, { exact: true })
+          .first(),
       ).toBeVisible();
     await captureScreens(page, testInfo, {
       name: `lesson-10-tiny-default-${locale}`,

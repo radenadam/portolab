@@ -57,7 +57,7 @@ const texts: Record<
     workbook: "Unduh workbook",
     reset: "Atur ulang kata sandi",
     back: "‹ Kembali ke mahasiswa",
-    studentBack: `Kembali ke ${widestClassNames.studentName}`,
+    studentBack: `‹ Kembali ke ${widestClassNames.studentName}`,
     missing: "Halaman tidak ditemukan",
     headings: [
       "Nama",
@@ -86,7 +86,7 @@ const texts: Record<
     workbook: "Download workbook",
     reset: "Reset password",
     back: "‹ Back to students",
-    studentBack: `Back to ${widestClassNames.studentName}`,
+    studentBack: `‹ Back to ${widestClassNames.studentName}`,
     missing: "Page not found",
     headings: [
       "Name",

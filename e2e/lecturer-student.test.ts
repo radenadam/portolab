@@ -404,15 +404,27 @@ async function expectStudentChartName(
   page: Page,
   studentName: string,
 ): Promise<void> {
-  const label = page
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(studentName);
+  const portfolio = page
+    .locator("main ul[aria-hidden] li")
+    .filter({ hasText: studentName })
+    .first();
+  await expect(portfolio).toBeVisible();
+  const portfolioName = await portfolio.evaluate((element) =>
+    element.textContent.trim(),
+  );
+  const map = page.locator("[data-risk-map]:visible").first();
+  await expect(map.locator("svg circle").first()).toBeVisible();
+  const labels = map
     .locator('[data-map-label="point"]')
     .filter({ hasText: studentName.slice(0, 3) });
-  await expect(label).toBeVisible();
-  await expect(label).toContainText("…");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(studentName);
-  await expect(
-    page.getByRole("listitem").filter({ hasText: studentName }).first(),
-  ).toBeVisible();
+  for (const label of await labels.all()) {
+    const shortened = await label
+      .locator(":scope > tspan")
+      .evaluate((element) => element.firstChild?.textContent?.trim() ?? "");
+    expect(shortened.endsWith("…")).toBe(true);
+    expect(portfolioName.startsWith(shortened.slice(0, -1))).toBe(true);
+  }
 }
 
 async function checkNativeStudentCharts(

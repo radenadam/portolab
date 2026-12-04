@@ -5,6 +5,7 @@ import type { ClassId } from "~/features/classes/classes.schema";
 import { CompanyTile } from "~/features/market-data/stock-name";
 import { stockPath } from "~/features/market-data/stock-path";
 import { homeSummaryTimeField } from "./home-summary-time";
+import type { HomeSummaryFailure } from "./home-summary-time";
 import { NumberText } from "~/number-text";
 import { m } from "~/paraglide/messages.js";
 import { activityStatus } from "./activity-selection";
@@ -23,7 +24,7 @@ export function HomeSinceCard({
   orders: readonly StoredOrder[];
   now: Date;
   classId: ClassId;
-  failure?: string | undefined;
+  failure?: HomeSummaryFailure | undefined;
 }): ReactNode {
   const location = useLocation();
   if (orders.length === 0 && failure === undefined) return null;
@@ -32,7 +33,11 @@ export function HomeSinceCard({
       {failure !== undefined && (
         <div className={styles["failure"]} role="alert">
           <p>
-            <NumberText>{failure}</NumberText>
+            <NumberText>{failure.before}</NumberText>
+            {failure.quoted !== undefined && (
+              <NumberText verbatim>{failure.quoted}</NumberText>
+            )}
+            <NumberText>{failure.after}</NumberText>
           </p>
           <Link
             className={styles["reload"]}

@@ -90,7 +90,7 @@ async function gutterProblems(page: Page): Promise<LayoutProblem[]> {
  * - `columns`: the children of `data-layout="columns"` that sit side by side end on one line, within 2 pixels. A child ends where the last of its parts with a ground or a line under it ends, so a column that stretches while its cards stay short still ends early.
  * - `parts`: a table, and an element marked with `data-layout`, ends inside the content box of each column that holds it, within 1 pixel, so it never crosses into the space beside its column or into the column next to it. A column is an element that shares more than 1 pixel of its height with another child of its parent, as the columns of a grid do. An element between the part and a column that clips what overflows it, such as a frame in which a table scrolls, limits the part to what that element shows. A part inside an element outside the flow, such as a sheet, is measured only against the columns inside that element.
  * - `rows`: the children of `data-layout="rows"` are rows that share one column template. In each row the check follows the items of every grid and of every flex container that does not wrap, down to the fifth level. An item without text, such as a bar, starts and ends at the same place in every row, within 1 pixel, and an item with text starts or ends at the same place, so text can align left or right.
- * - `tables`: tables with the same heads of their columns put each column at the same place, within 1 pixel. Tables that stand one above the other compare their columns on the screen, and tables side by side compare them from their own left edge.
+ * - `tables`: tables in the same page or overlay with the same heads of their columns put each column at the same place, within 1 pixel. Tables that stand one above the other compare their columns on the screen, and tables side by side compare them from their own left edge.
  * - `cells`: no cell of a table holds more than its column shows.
  * - `numbers`: a number keeps its digits, unit, sign, and arrow on one line, including text split between inline elements.
  * - `codes`: the code of a stock or of the IHSG never breaks inside.
@@ -269,11 +269,9 @@ function inspectLayout({
     return ["absolute", "fixed"].includes(getComputedStyle(element).position);
   }
   function isShown(element: Element): boolean {
-    const style = getComputedStyle(element);
     const box = element.getBoundingClientRect();
     return (
-      style.display !== "none" &&
-      style.visibility !== "hidden" &&
+      element.checkVisibility({ visibilityProperty: true }) &&
       !isOutsideFlow(element) &&
       box.width > 0 &&
       box.height > 0
@@ -588,6 +586,8 @@ function inspectLayout({
     return head.textContent.replaceAll(/\s+/g, " ").trim();
   }
   function checkTablePair(first: Element, second: Element): void {
+    const overlay = "dialog, [popover]";
+    if (first.closest(overlay) !== second.closest(overlay)) return;
     const firstHeads = headsOf(first);
     const secondHeads = headsOf(second);
     const names = firstHeads.map(headText).join(", ");

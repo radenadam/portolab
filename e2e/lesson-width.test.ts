@@ -71,7 +71,9 @@ for (const locale of locales) {
     try {
       // Python Decimal used the independently computed TLKM mean, variance, and beta of measure-portfolio.test.ts at weight 198000 / 9007199254740991. It gives risk 1.513422747e-12, beta 2.022435239e-11, Sharpe -3166112493.859045, and Treynor -23692559215.102925%.
       await expect(
-        page.locator("main dl").first().locator("dd > [data-number]"),
+        page.locator(
+          'main section[aria-labelledby="lesson-interactive-title"] > dl dd > [data-number]',
+        ),
       ).toHaveText(text.values);
       await expect(
         page
@@ -81,7 +83,10 @@ for (const locale of locales) {
       ).toHaveText(text.sentence);
       for (const formula of text.formulas)
         await expect(
-          page.getByText(formula, { exact: true }).first(),
+          page
+            .locator("main math:visible")
+            .getByText(formula, { exact: true })
+            .first(),
         ).toBeVisible();
       await expectAccessibleScreen(page);
       await captureScreens(page, testInfo, {

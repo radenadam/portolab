@@ -269,9 +269,9 @@ for (const locale of locales) {
     test(`clears an empty sector from a recorded market in ${languageNames[locale]} with JavaScript ${String(javaScriptEnabled)}`, async ({
       browser,
     }, testInfo) => {
-      const server = await recordedMarketServer(
-        new Date("2026-11-17T16:59:59.999Z"),
-      );
+      const server = await recordedMarketServer({
+        recordedAt: new Date("2026-11-17T16:59:59.999Z"),
+      });
       try {
         const student = await newDevice(browser, locale, {
           siteUrl: server.url,

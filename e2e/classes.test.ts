@@ -70,7 +70,6 @@ const texts: Record<
     resetLink: string;
     taughtBy: string;
     joinLink: string;
-    homeJoinLink: string;
     joinTitle: string;
     joinBody: string;
     codeFieldLabel: string;
@@ -144,7 +143,6 @@ const texts: Record<
     resetLink: "Atur ulang kata sandi",
     taughtBy: `${lecturerName} mengajar kelas ini.`,
     joinLink: "Gabung ke kelas dengan kodenya",
-    homeJoinLink: "Gabung ke kelas dengan kodenya",
     joinTitle: "Gabung ke kelas",
     joinBody: "Masukkan kode yang diberikan dosen Anda.",
     codeFieldLabel: "Kode kelas",
@@ -185,7 +183,7 @@ const texts: Record<
     resetButton: "Atur ulang kata sandi",
     temporaryPassword: `Berikan kata sandi sementara ini kepada ${studentName}. Kata sandi ini berlaku sampai ia memilih kata sandi baru.`,
     studentsBackLink: "‹ Kembali ke mahasiswa",
-    studentBackLink: `Kembali ke ${studentName}`,
+    studentBackLink: `‹ Kembali ke ${studentName}`,
     notFoundTitle: "Halaman tidak ditemukan",
     newPasswordTitle: "Pilih kata sandi baru",
     firstSessionLabel: "Tanggal sesi 1",
@@ -242,7 +240,6 @@ const texts: Record<
     resetLink: "Reset password",
     taughtBy: `${lecturerName} teaches this class.`,
     joinLink: "Join a class with its code",
-    homeJoinLink: "Join a class with its code",
     joinTitle: "Join a class",
     joinBody: "Enter the code that your lecturer gave you.",
     codeFieldLabel: "Code of the class",
@@ -283,7 +280,7 @@ const texts: Record<
     resetButton: "Reset the password",
     temporaryPassword: `Give ${studentName} this temporary password. It works until they choose a new one.`,
     studentsBackLink: "‹ Back to students",
-    studentBackLink: `Back to ${studentName}`,
+    studentBackLink: `‹ Back to ${studentName}`,
     notFoundTitle: "Page not found",
     newPasswordTitle: "Choose a new password",
     firstSessionLabel: "Date of session 1",
@@ -653,7 +650,7 @@ for (const locale of locales) {
     await expect(student).toHaveURL("/sign-in?returnTo=%2Fclasses");
     await student.goto("/");
     await expect(
-      student.getByRole("link", { name: text.homeJoinLink }),
+      student.getByRole("link", { name: text.joinTitle, exact: true }),
     ).toBeVisible();
     const username = await joinAsNewStudent(
       student,

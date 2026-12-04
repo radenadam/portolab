@@ -48,6 +48,8 @@ export async function expectCheckboxBox(checkbox: Locator): Promise<void> {
     fill: await tokenColor(page, "--color-panel"),
   });
   await checkbox.check();
-  expect((await drawing()).fill).toBe(await tokenColor(page, "--color-data"));
+  await page.mouse.move(0, 0);
+  const checkedFill = await tokenColor(page, "--color-data");
+  await expect.poll(async () => (await drawing()).fill).toBe(checkedFill);
   if (!wasChecked) await checkbox.uncheck();
 }

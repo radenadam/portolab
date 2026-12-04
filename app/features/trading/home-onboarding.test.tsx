@@ -47,7 +47,7 @@ for (const locale of locales) {
         classId={classId}
         orders={[]}
         now={now}
-        failure={refusal.failure}
+        failure={{ before: refusal.failure }}
       />
     );
     const html = renderMarkupForTest(

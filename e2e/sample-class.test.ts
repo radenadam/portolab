@@ -1,4 +1,5 @@
 import { expectAnalysisPanels } from "./expect-analysis-panels.ts";
+import { stockRangeStatistic } from "./stock-range-statistic.ts";
 import { homeWelcomeTextsForTest } from "../app/features/trading/home-welcome-texts-for-test.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
@@ -299,7 +300,9 @@ for (const locale of locales) {
           name: texts[locale].dayHelp,
           exact: true,
         });
-        await expect(dayHelp.locator("../..").getByRole("img")).toHaveCount(1);
+        await expect(
+          stockRangeStatistic(reader, texts[locale].dayHelp).getByRole("img"),
+        ).toHaveCount(1);
         await dayHelp.click();
         await expect(
           reader.getByRole("dialog").getByText(/BBCA/),

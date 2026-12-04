@@ -616,6 +616,45 @@ test("rejects tables with the same columns side by side whose columns start apar
   ]);
 });
 
+test("compares tables within their own open overlay", async ({ page }) => {
+  await showPage(
+    page,
+    twoTables("", ["BBCA"]) +
+      '<div id="values" popover>' +
+      twoTables("", ["BBCAWWWW"]) +
+      "</div>",
+  );
+  await page.locator("#values").evaluate((popover: HTMLElement) => {
+    popover.showPopover();
+  });
+  await expect(page.locator("#values table")).toBeVisible();
+  expect(await spreadOf(page, "th:nth-child(2)", "left")).toBeGreaterThan(1);
+  expect(await layoutProblems(page)).toEqual([]);
+  await page.locator("#values").evaluate(
+    (popover, table) => {
+      popover.insertAdjacentHTML("beforeend", table);
+    },
+    twoTables("", ["BBCA"]),
+  );
+  expect(await layoutProblems(page)).toMatchObject([{ rule: "tables" }]);
+});
+
+test("checks the alignment of table columns after opening their details", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    twoTables("", ["BBCA"]) +
+      "<details><summary>Values</summary>" +
+      twoTables("", ["BBCAWWWW"]) +
+      "</details>",
+  );
+  await expect(page.locator("details table")).toBeHidden();
+  expect(await layoutProblems(page)).toEqual([]);
+  await page.getByText("Values", { exact: true }).click();
+  expect(await layoutProblems(page)).toMatchObject([{ rule: "tables" }]);
+});
+
 test("accepts tables with other columns whose columns stand apart", async ({
   page,
 }) => {
