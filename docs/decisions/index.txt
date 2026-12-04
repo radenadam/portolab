@@ -68,3 +68,4 @@
 0073-the-reviewer-runs-on-sonnet-at-high-effort.md
 0074-the-reviewer-returns-to-opus-at-medium-effort.md
 0075-review-agents-read-the-change-themselves.md
+0076-large-reviews-run-in-bounded-file-shards.md
