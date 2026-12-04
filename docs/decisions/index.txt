@@ -66,3 +66,4 @@
 0066-a-student-gives-an-optional-nim-for-each-class.md
 0067-shared-parts-have-measured-allowances.md
 0073-the-reviewer-runs-on-sonnet-at-high-effort.md
+0074-the-reviewer-returns-to-opus-at-medium-effort.md

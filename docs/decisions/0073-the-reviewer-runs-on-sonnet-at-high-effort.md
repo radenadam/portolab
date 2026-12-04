@@ -1,6 +1,6 @@
 # 0073. The reviewer runs on Sonnet at high effort
 
-- Status: Accepted
+- Status: Accepted. [Decision 0074](0074-the-reviewer-returns-to-opus-at-medium-effort.md) sets which model and which effort the reviewer uses.
 - Date: 2026-12-04
 
 ## Context
