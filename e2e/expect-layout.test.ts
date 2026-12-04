@@ -4,6 +4,7 @@ import { setTimeout } from "node:timers/promises";
 import {
   contentWidthToken,
   layoutProblems,
+  openedPartProblems,
   openingFocusProblems,
 } from "./expect-layout.ts";
 
@@ -678,7 +679,9 @@ for (const [name, text, visible] of [
           parseFloat(getComputedStyle(element).fontSize),
       );
     expect(heightInTextSizes).toBeGreaterThan(2);
-    expect(await layoutProblems(page)).toEqual([
+    expect(
+      (await layoutProblems(page)).filter(({ rule }) => rule === "numbers"),
+    ).toEqual([
       {
         rule: "numbers",
         text: `The number "${visible}" in <p> "${visible}" breaks across lines.`,
@@ -782,4 +785,69 @@ test("rejects a page that opens with a focus ring on a control, and accepts one 
     '<!doctype html><html><head><style>:focus-visible { outline: 2px solid blue; } dialog:focus-visible { outline: none; }</style></head><body><dialog open tabindex="-1"><a href="#close">×</a></dialog><script>document.querySelector("dialog").focus();</script></body></html>',
   );
   expect(await openingFocusProblems(page)).toEqual([]);
+});
+
+test("rejects a word of a label that breaks inside, and accepts a name that wraps anywhere and words that wrap at a hyphen or a slash", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="display: flex; width: 120px"><span style="overflow-wrap: anywhere">Pesanan terakhir</span><span style="white-space: nowrap">18 Nov 2026, 15.48</span></p><p style="width: 60px; overflow-wrap: anywhere"><span data-text-value="">Kinasihwijayakusuma</span></p><p style="width: 70px">Untung-rugi beta/risiko</p>',
+  );
+  expect(
+    (await layoutProblems(page)).filter(({ rule }) => rule === "words"),
+  ).toEqual([
+    {
+      rule: "words",
+      text: 'The word "Pesanan" in <span> "Pesanan terakhir" breaks across lines.',
+    },
+    {
+      rule: "words",
+      text: 'The word "terakhir" in <span> "Pesanan terakhir" breaks across lines.',
+    },
+  ]);
+});
+
+test("accepts a value that moves below its label instead of breaking the label", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="display: flex; flex-wrap: wrap; width: 120px"><span style="overflow-wrap: anywhere">Pesanan terakhir</span><span style="margin-inline-start: auto; white-space: nowrap">18 Nov 2026, 15.48</span></p>',
+  );
+  expect(await layoutProblems(page)).toEqual([]);
+});
+
+test("rejects a word that breaks in a popover, an opened section, or the tooltip of a stop of a chart, which the page hides as it loads", async ({
+  page,
+}) => {
+  const broken = (text: string) =>
+    `<span style="display: inline-block; width: 30px; overflow-wrap: anywhere">${text}</span>`;
+  await showPage(
+    page,
+    `<main><button type="button" popovertarget="card">?</button><div id="card" popover>${broken("Simpangan")}</div><details><summary>Tabel titik</summary>${broken("Volatilitas")}</details><div><div role="slider" tabindex="0" style="height: 20px" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"></div><p class="tip"></p></div></main><script>
+      const slider = document.querySelector("[role=slider]");
+      const tip = document.querySelector(".tip");
+      let stop = 0;
+      const show = () => { tip.innerHTML = stop === 2 ? '${broken("Terakhir")}' : "Beta"; slider.setAttribute("aria-valuenow", String(stop)); };
+      slider.addEventListener("keydown", (event) => {
+        if (event.key === "Home") stop = 0;
+        if (event.key === "ArrowRight") stop = Math.min(2, stop + 1);
+        if (event.key === "End") stop = 2;
+        show();
+      });
+    </script>`,
+  );
+  expect(await layoutProblems(page)).toEqual([]);
+  expect((await openedPartProblems(page)).map(({ text }) => text)).toEqual([
+    'The word "Simpangan" in <span> "Simpangan" breaks across lines.',
+    'The word "Volatilitas" in <span> "Volatilitas" breaks across lines.',
+    'The word "Terakhir" in <span> "Terakhir" breaks across lines.',
+  ]);
+  expect(
+    await page.evaluate(() => ({
+      open: document.querySelector("#card")?.matches(":popover-open"),
+      details: document.querySelector("details")?.open,
+    })),
+  ).toEqual({ open: false, details: false });
 });

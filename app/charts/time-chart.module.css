@@ -147,16 +147,11 @@
   }
 
   .tipLine {
-    display: flex;
-    align-items: center;
+    composes: tipRow from "./plot.module.css";
   }
 
   .tipValue {
-    margin-inline-start: auto;
-    padding-inline-start: var(--space-3);
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    white-space: nowrap;
+    composes: tipRowValue from "./plot.module.css";
   }
 
   .points {

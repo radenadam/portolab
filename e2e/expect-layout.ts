@@ -19,6 +19,7 @@ export type LayoutRule =
   | "cells"
   | "numbers"
   | "codes"
+  | "words"
   | "help";
 
 /** A rule that the screen of a page breaks, with the sentence that says where and by how much. */
@@ -93,6 +94,7 @@ async function gutterProblems(page: Page): Promise<LayoutProblem[]> {
  * - `cells`: no cell of a table holds more than its column shows.
  * - `numbers`: a number keeps its digits, unit, sign, and arrow on one line, including text split between inline elements.
  * - `codes`: the code of a stock or of the IHSG never breaks inside.
+ * - `words`: a word of a label never breaks inside, which `wordProblems` checks.
  * - `help`: a "?" that opens help stands on the line of the last word before it, so it never stands alone on a line.
  */
 export async function layoutProblems(page: Page): Promise<LayoutProblem[]> {
@@ -104,7 +106,151 @@ export async function layoutProblems(page: Page): Promise<LayoutProblem[]> {
       widthToken: contentWidthToken,
       numberSource: numberPattern.source,
     })),
+    ...(await page.evaluate(inspectWords, null)),
   ];
+}
+
+/**
+ * Returns each word of a label that breaks inside across lines, in the part that a selector names or in the whole page. A label never breaks inside a word, and a value that does not fit beside its label moves below it instead. A name or another text that a person wrote, which `NumberText` marks with `data-text-value`, may wrap anywhere, because it can be one word longer than its line. A break after a hyphen or a slash is a break between two words.
+ *
+ * Playwright sends this function to the browser as its source, so it holds every helper that it calls.
+ */
+function inspectWords(selector: string | null): LayoutProblem[] {
+  // The text of a label, which leaves out drawings, fields, and names.
+  function labelParent(node: Node): Element | undefined {
+    const parent = node.parentElement;
+    if (
+      !(node instanceof Text) ||
+      parent?.closest(
+        "svg, script, style, select, textarea, [data-text-value]",
+      ) !== null ||
+      !parent.checkVisibility({ checkVisibilityCSS: true })
+    )
+      return undefined;
+    return parent;
+  }
+  function breaksInside(node: Text, start: number, end: number): boolean {
+    const boxes: DOMRect[] = [];
+    for (let index = start; index < end; index += 1) {
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const box = range.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) boxes.push(box);
+    }
+    return (
+      boxes.length > 1 &&
+      Math.min(...boxes.map((box) => box.bottom)) <=
+        Math.max(...boxes.map((box) => box.top))
+    );
+  }
+  const problems: LayoutProblem[] = [];
+  const root =
+    selector === null ? document.body : document.querySelector(selector);
+  if (root === null) return problems;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const parent = labelParent(node);
+    if (parent === undefined || !(node instanceof Text)) continue;
+    for (const match of node.data.matchAll(/[^\s/\u2010-]{2,}/gu)) {
+      // A number or the code of a stock has a rule of its own.
+      if (
+        /\d|^\p{Lu}{4}$/u.test(match[0]) ||
+        !breaksInside(node, match.index, match.index + match[0].length)
+      )
+        continue;
+      const text = parent.textContent.replaceAll(/\s+/g, " ").trim();
+      problems.push({
+        rule: "words",
+        text: `The word "${match[0]}" in <${parent.tagName.toLowerCase()}> "${text.slice(0, 30)}" breaks across lines.`,
+      });
+    }
+  }
+  return problems;
+}
+
+/** Returns each word of a label that breaks inside, as `inspectWords` finds it, in a part that a selector names. */
+export async function wordProblems(
+  page: Page,
+  selector: string | null,
+): Promise<LayoutProblem[]> {
+  return page.evaluate(inspectWords, selector);
+}
+
+/** The most stops of a chart that `openedPartProblems` walks, from its first stop, before it checks its last stop, so a chart of a year of days takes a bounded time. */
+const walkedStops = 40;
+
+/**
+ * Returns each word of a label that breaks inside in the parts that a reader opens on a page, which the page as it loads hides: each popover that a visible button opens, each closed section of the main part, and the tooltip of each stop of each chart that a keyboard moves as a slider. It closes each part again before it opens the next.
+ */
+export async function openedPartProblems(page: Page): Promise<LayoutProblem[]> {
+  const problems: LayoutProblem[] = [];
+  const popovers = await page.evaluate(() => [
+    ...new Set(
+      [...document.querySelectorAll("[popovertarget]")]
+        .filter((button) => button.checkVisibility())
+        .map((button) => button.getAttribute("popovertarget") ?? ""),
+    ),
+  ]);
+  for (const id of popovers) {
+    const selector = `[id="${id}"]`;
+    const opened = await page.evaluate((selector) => {
+      const popover = document.querySelector<HTMLElement>(selector);
+      if (popover === null || popover.matches(":popover-open")) return false;
+      popover.showPopover();
+      return true;
+    }, selector);
+    if (!opened) continue;
+    problems.push(...(await wordProblems(page, selector)));
+    await page.evaluate((selector) => {
+      document.querySelector<HTMLElement>(selector)?.hidePopover();
+    }, selector);
+  }
+  const sections = await page.evaluate(() => {
+    const closed = [
+      ...document.querySelectorAll("main details:not([open])"),
+    ].filter((section) => section.checkVisibility());
+    closed.forEach((section, index) => {
+      section.setAttribute("data-opened-part", String(index));
+    });
+    return closed.length;
+  });
+  for (let index = 0; index < sections; index += 1) {
+    const selector = `[data-opened-part="${String(index)}"]`;
+    await page.evaluate((selector) => {
+      document
+        .querySelector<HTMLDetailsElement>(selector)
+        ?.setAttribute("open", "");
+    }, selector);
+    problems.push(...(await wordProblems(page, selector)));
+    await page.evaluate((selector) => {
+      document
+        .querySelector<HTMLDetailsElement>(selector)
+        ?.removeAttribute("open");
+    }, selector);
+  }
+  const sliders = page.locator("main [role=slider]").filter({ visible: true });
+  for (let index = 0; index < (await sliders.count()); index += 1) {
+    const slider = sliders.nth(index);
+    await slider.evaluate((element) => {
+      element.parentElement?.setAttribute("data-opened-chart", "");
+    });
+    await slider.focus();
+    await page.keyboard.press("Home");
+    const stops = Number((await slider.getAttribute("aria-valuemax")) ?? "0");
+    const found = new Map<string, LayoutProblem>();
+    for (let stop = 0; stop <= Math.min(stops, walkedStops); stop += 1) {
+      for (const problem of await wordProblems(page, "[data-opened-chart]"))
+        found.set(problem.text, problem);
+      await page.keyboard.press(stop < walkedStops ? "ArrowRight" : "End");
+    }
+    problems.push(...found.values());
+    await slider.evaluate((element) => {
+      element.parentElement?.removeAttribute("data-opened-chart");
+      (element as HTMLElement).blur();
+    });
+  }
+  return problems;
 }
 
 // Playwright sends this function to the browser as its source, so it holds every helper that it calls.

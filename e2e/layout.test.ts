@@ -12,7 +12,11 @@ import { bbcaHolding } from "./bbca-holding.ts";
 import type { BrowserProjectName } from "./browser-projects.ts";
 import { chooseLanguage } from "./choose-language.ts";
 import { readTestClass } from "./create-test-class.ts";
-import { layoutProblems, openingFocusProblems } from "./expect-layout.ts";
+import {
+  layoutProblems,
+  openedPartProblems,
+  openingFocusProblems,
+} from "./expect-layout.ts";
 import type { LayoutRule } from "./expect-layout.ts";
 import { newDevice } from "./new-device.ts";
 import { storeTestHolding } from "./store-test-holding.ts";
@@ -297,6 +301,13 @@ async function inspectScreen(
   const problems = (await openingFocusProblems(page)).map(
     ({ text }) => `${screen.locale} ${screen.address}: ${text}`,
   );
+  // The parts that a reader opens hold text of their own, such as the tooltips of a chart, so the walk opens them at the widths that it walks in every language.
+  if (widthsInEveryLanguage.includes(screen.width))
+    problems.push(
+      ...(await openedPartProblems(page))
+        .filter(({ rule }) => !screen.brokenUntilRebuilt.includes(rule))
+        .map(({ text }) => `${screen.locale} ${screen.address}: ${text}`),
+    );
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const found = await layoutProblems(page);

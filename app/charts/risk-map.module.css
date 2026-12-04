@@ -248,15 +248,11 @@
   }
 
   .tipValue {
-    display: flex;
-    gap: var(--space-3);
-    justify-content: space-between;
+    composes: tipRow from "./plot.module.css";
   }
 
   .tipNumber {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    white-space: nowrap;
+    composes: tipRowValue from "./plot.module.css";
   }
 
   .legendItem {

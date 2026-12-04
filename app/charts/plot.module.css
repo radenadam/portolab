@@ -35,6 +35,21 @@
     pointer-events: none;
   }
 
+  /* A row of a tooltip names a value and gives it at its end. A value that does not fit beside its name moves below it, so the name never breaks inside a word to make room. */
+  .tipRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .tipRowValue {
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-3);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
   .areaFill {
     stroke: none;
   }
