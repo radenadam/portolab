@@ -97,7 +97,7 @@ export interface Services {
   stop: () => void;
 }
 
-/** Opens the database and prepares request services. The live server starts the price job, including checks of open orders and warnings about missing market rules, and sweeps expired sessions. A recording has stored closes and needs only the initial quote update. */
+/** Opens the database and prepares request services. The live server starts the price job, including checks of open orders and warnings about missing market rules, and sweeps expired sessions. A server that replays a recorded moment runs only the initial quote update, because a scheduled job would change the state that browser tests share. */
 export async function startServices(
   settings: ServiceSettings,
 ): Promise<Services> {
@@ -136,7 +136,7 @@ export async function startServices(
       );
       stopJobs.push(startSessionSweep(database));
     } else {
-      // The database already holds the recorded closes. A scheduled job would change the state shared by browser tests.
+      // A scheduled job would change the state that browser tests share, and each fixture stores its own closes.
       await runQuoteUpdate(priceSettings, recordedAt, priceRequestSignal());
     }
     return {
