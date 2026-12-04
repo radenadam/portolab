@@ -15,7 +15,7 @@ import { beta } from "~/units/beta";
 import { cumulativeReturn } from "~/units/cumulative-return";
 import { homeMapPoints } from "./home-map-points";
 import { HomeMapTable } from "./home-map-table";
-import type { HomeMapView } from "./parse-home-map-view";
+import type { HomeMapView } from "./read-home-map-view";
 import { portfolioLabel } from "./portfolio-label";
 import { PortfolioReturnChart } from "./portfolio-return-chart";
 import type { HomePortfolioData } from "./read-home-portfolio.server";

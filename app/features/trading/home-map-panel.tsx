@@ -5,8 +5,8 @@ import {
   portfolioKindForReader,
 } from "./text-for-reader";
 import type { PortfolioReader } from "./text-for-reader";
-import { readHomeMapView } from "./parse-home-map-view";
-import type { HomeMapView } from "./parse-home-map-view";
+import { readHomeMapView } from "./read-home-map-view";
+import type { HomeMapView } from "./read-home-map-view";
 import { NumberText } from "~/number-text";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";

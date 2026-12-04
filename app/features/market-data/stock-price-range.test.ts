@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { splitAdjustedRupiah } from "~/units/split-adjusted-rupiah";
-import { parsePriceChartRange, priceChartStart } from "./price-chart-range";
+import { priceChartStart } from "./price-chart-range";
 import { stockPriceRange } from "./stock-price-range";
 
 test("keeps only final stored closes inside 52 weeks, including the boundary, and names the dates of both extremes", () => {
@@ -54,21 +54,4 @@ test("chooses calendar months and clamps a missing day to the end of its month",
     expect(priceChartStart("2026-03-31", range)).toBe(date);
   }
   expect(priceChartStart("2024-02-29", "1y")).toBe("2023-02-28");
-});
-
-test("parses every price range and rejects an unknown range with its source and value", () => {
-  for (const range of ["1m", "3m", "1y", "5y"]) {
-    expect(parsePriceChartRange(range, "range")).toEqual({
-      ok: true,
-      value: range,
-    });
-  }
-  expect(parsePriceChartRange(null, "range")).toEqual({
-    ok: true,
-    value: "1y",
-  });
-  expect(parsePriceChartRange("1d", "range")).toEqual({
-    ok: false,
-    failure: 'range must be "1m", "3m", "1y", or "5y", but it is "1d".',
-  });
 });

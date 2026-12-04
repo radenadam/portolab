@@ -11,7 +11,7 @@ import { monthsPerYear } from "~/time-units";
 const priceChartRanges = ["1m", "3m", "1y", "5y"] as const;
 export type PriceChartRange = (typeof priceChartRanges)[number];
 /** The range of a chart that a page shows until the reader chooses another. */
-export const defaultPriceChartRange: PriceChartRange = "1y";
+const defaultPriceChartRange: PriceChartRange = "1y";
 /** The range of a chart that reaches furthest back, whose closes hold every shorter range. */
 export const longestPriceChartRange: PriceChartRange = "5y";
 export const priceChartMonths: Readonly<Record<PriceChartRange, number>> = {
@@ -35,7 +35,7 @@ export function priceChartRangeOptions(): FieldOption<PriceChartRange>[] {
   }));
 }
 
-export function parsePriceChartRange(
+function parsePriceChartRange(
   value: unknown,
   source: string,
 ): Result<PriceChartRange, string> {

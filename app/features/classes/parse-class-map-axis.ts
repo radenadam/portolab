@@ -25,6 +25,9 @@ export function parseClassMapAxis(
 
 /** The axis that the search of an address chooses. The page answers an address with an axis that does not exist as one that does not exist, so the map meets only an axis that exists or none. */
 export function readClassMapAxis(search: string): ClassMapAxis {
-  const axis = parseClassMapAxis(new URLSearchParams(search).get("axis"), "axis");
+  const axis = parseClassMapAxis(
+    new URLSearchParams(search).get("axis"),
+    "axis",
+  );
   return axis.ok ? axis.value : "beta";
 }

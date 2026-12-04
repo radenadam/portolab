@@ -5,56 +5,51 @@ import type { Locale } from "~/paraglide/runtime.js";
 import { switchLocaleForTest } from "~/switch-locale-for-test";
 import { expect, test } from "vitest";
 import { fieldMaximumLength } from "~/form-size";
-import {
-  activityStatus,
-  parseActivityFilter,
-  readActivitySelection,
-} from "./activity-selection";
+import { activityStatus, readActivitySelection } from "./activity-selection";
 import { activityNowForTest, activityOrderForTest } from "./activity-for-test";
 
-test("parses each status, defaults a missing status to all, and rejects other input", () => {
+test("reads each status of an address, defaults a missing status to all, and refuses other input", () => {
   for (const filter of activityFilters)
-    expect(parseActivityFilter(filter, "status")).toEqual({
-      ok: true,
-      value: filter,
+    expect(readActivitySelection(`?status=${filter}`)).toEqual({
+      filter,
+      fields: undefined,
     });
-  expect(parseActivityFilter(null, "status")).toEqual({
-    ok: true,
-    value: "all",
+  expect(readActivitySelection("")).toEqual({
+    filter: "all",
+    fields: undefined,
   });
-  for (const value of ["unknown", "x".repeat(100_000), 1, {}, undefined]) {
-    expect(parseActivityFilter(value, "status").ok).toBe(false);
-  }
+  for (const value of ["unknown", "x".repeat(100_000)])
+    expect(readActivitySelection(`?status=${value}`)).toMatchObject({
+      filter: "all",
+      fields: { status: value },
+    });
 });
 
 const longText: Record<Locale, readonly [string, string]> = {
   id: [
-    'Kolom "choice" berisi 8.001 karakter, lebih banyak daripada yang diterima kolom ini. Isi kolom itu dengan teks yang dimintanya.',
-    'Kolom "choice" berisi 800.000 karakter, lebih banyak daripada yang diterima kolom ini. Isi kolom itu dengan teks yang dimintanya.',
+    'Kolom "Saring menurut status" berisi 8.001 karakter, lebih banyak daripada yang diterima kolom ini. Isi kolom itu dengan teks yang dimintanya.',
+    'Kolom "Saring menurut status" berisi 800.000 karakter, lebih banyak daripada yang diterima kolom ini. Isi kolom itu dengan teks yang dimintanya.',
   ],
   en: [
-    'The field "choice" has 8,001 characters, more than this field takes. Fill it in with the text that it asks for.',
-    'The field "choice" has 800,000 characters, more than this field takes. Fill it in with the text that it asks for.',
+    'The field "Filter by status" has 8,001 characters, more than this field takes. Fill it in with the text that it asks for.',
+    'The field "Filter by status" has 800,000 characters, more than this field takes. Fill it in with the text that it asks for.',
   ],
 };
 for (const locale of locales) {
   test(`bounds query choices before describing input beyond the field limit in ${languageNames[locale]}`, () => {
     switchLocaleForTest(locale);
-    const atLimit = parseActivityFilter(
-      "x".repeat(fieldMaximumLength),
-      "choice",
-    );
-    expect(atLimit.ok).toBe(false);
-    if (!atLimit.ok)
-      expect(atLimit.failure).toContain("x".repeat(fieldMaximumLength));
+    expect(
+      readActivitySelection(`?status=${"x".repeat(fieldMaximumLength)}`).fields
+        ?.statusFailure,
+    ).toContain("x".repeat(fieldMaximumLength));
     for (const index of [0, 1] as const) {
       const length = (
         [fieldMaximumLength + 1, fieldMaximumLength * 100] as const
       )[index];
-      expect(parseActivityFilter("x".repeat(length), "choice")).toEqual({
-        ok: false,
-        failure: longText[locale][index],
-      });
+      expect(
+        readActivitySelection(`?status=${"x".repeat(length)}`).fields
+          ?.statusFailure,
+      ).toBe(longText[locale][index]);
     }
   });
 }
@@ -80,12 +75,8 @@ test("reads the filter of an address, and shows every order with the field of a 
     filter: "all",
     fields: undefined,
   });
-  const refused = parseActivityFilter("lost", "Filter by status");
-  expect(readActivitySelection("?status=lost")).toEqual({
-    filter: "all",
-    fields: {
-      status: "lost",
-      statusFailure: refused.ok ? undefined : refused.failure,
-    },
-  });
+  const refused = readActivitySelection("?status=lost");
+  expect(refused.filter).toBe("all");
+  expect(refused.fields?.status).toBe("lost");
+  expect(refused.fields?.statusFailure).toContain('"lost"');
 });

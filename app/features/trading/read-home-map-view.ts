@@ -5,7 +5,7 @@ import { describeValue } from "~/value-shapes";
 export type HomeMapView = "map" | "time";
 
 /** A missing choice opens the map. */
-export function parseHomeMapView(
+function parseHomeMapView(
   value: unknown,
   source: string,
 ): Result<HomeMapView, string> {

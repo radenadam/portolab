@@ -10,7 +10,7 @@ export type ActivityStatus =
   "waiting" | "filled" | "rejected" | "expired" | "cancelled";
 export type { ActivityFilter } from "./activity-options";
 
-export function parseActivityFilter(
+function parseActivityFilter(
   value: unknown,
   source: string,
 ): Result<ActivityFilter, string> {
