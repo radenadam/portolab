@@ -301,7 +301,9 @@
     scrollbar-gutter: stable;
   }
 
+  /* A switch of a view or a tab keeps the scroll position, so the switch stays where the reader tapped it. A browser that anchors the scroll position to a part of the page moves it by itself when that part changes, as Chrome did by 52 pixels when a tab of a student replaced its page, so the page anchors nothing. */
   body {
+    overflow-anchor: none;
     margin: 0;
     background: var(--color-background);
     color: var(--color-ink);

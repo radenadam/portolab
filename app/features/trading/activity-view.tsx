@@ -3,7 +3,8 @@ import { LessonTaskBanner } from "~/features/learning/lesson-task-banner";
 import { FormFailure } from "~/form";
 import { m } from "~/paraglide/messages.js";
 import { ActivitySelectionForm } from "./activity-selection-form";
-import type { ActivitySelectionFields } from "./activity-selection-form";
+import { readActivitySelection } from "./activity-selection";
+import { useLocation } from "react-router";
 import { ActivityOrders } from "./activity-orders";
 import styles from "./activity.module.css";
 
@@ -14,8 +15,6 @@ export function ActivityView({
   now,
   trades,
   prices,
-  fields,
-  filter,
   base,
   readOnly = false,
   cancelFailure,
@@ -23,14 +22,17 @@ export function ActivityView({
   returnPath,
   portfolioKind,
   showTitle = !readOnly,
-}: ComponentProps<typeof ActivityOrders> & {
-  fields: ActivitySelectionFields | undefined;
+}: Omit<ComponentProps<typeof ActivityOrders>, "filter"> & {
   base: string;
   readOnly?: boolean;
   cancelFailure?: string | undefined;
   returnPath?: string | undefined;
   showTitle?: boolean;
 }): ReactNode {
+  const location = useLocation();
+  const { filter: chosen, fields } = readActivitySelection(location.search);
+  // A refused cancel shows every order, so the order that it names stays in the list.
+  const filter = cancelFailure === undefined ? chosen : "all";
   return (
     <div className={styles["activity"]}>
       <LessonTaskBanner classId={classId} task={task} />

@@ -15,3 +15,12 @@ export function parseHomeMapView(
     `${source} must be "map" or "time", but it is ${describeValue(value)}.`,
   );
 }
+
+/** The view that the search of an address chooses. A link of the page writes only a view that exists, so an address that someone changed by hand opens the map. */
+export function readHomeMapView(search: string): HomeMapView {
+  const view = parseHomeMapView(
+    new URLSearchParams(search).get("view"),
+    "view",
+  );
+  return view.ok ? view.value : "map";
+}

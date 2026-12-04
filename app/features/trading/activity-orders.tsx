@@ -5,6 +5,7 @@ import type { LessonTask } from "~/features/learning/lesson-task";
 import { activityFilters, activityStatusLabel } from "./activity-options";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { ViewLink } from "~/view-link";
 import chipStyles from "~/chip.module.css";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { StockName } from "~/features/market-data/stock-name";
@@ -82,7 +83,7 @@ export function ActivityOrders({
         aria-label={m.trading_activity_status_label()}
       >
         {activityFilters.map((status) => (
-          <Link
+          <ViewLink
             key={status}
             to={withLessonTask(
               `${basePath ?? activityPath(classId)}${basePath?.includes("?") === true ? "&" : "?"}status=${status}`,
@@ -102,7 +103,7 @@ export function ActivityOrders({
                 )}
               </NumberText>
             </span>
-          </Link>
+          </ViewLink>
         ))}
       </nav>
       <div className={styles["panel"]}>

@@ -21,6 +21,7 @@ import { renderMarkupForTest } from "~/render-markup-for-test";
 import { markupTextForTest } from "~/markup-text-for-test";
 import { switchLocaleForTest } from "~/switch-locale-for-test";
 import { TaughtStudentPage, taughtStudentMeta } from "./taught-student-page";
+import { studentPagePaths } from "./grading-paths";
 
 const helpTexts: Record<
   Locale,
@@ -170,7 +171,6 @@ for (const locale of locales) {
           classId={student.classId}
           report={home.report}
           {...readAnalysis(database, home.report)}
-          axis="beta"
           now={home.now}
           source={fixturePriceSource}
           firstSessionDate={null}
@@ -225,6 +225,8 @@ for (const locale of locales) {
         >
           <span />
         </TaughtStudentPage>,
+        undefined,
+        studentPagePaths[page](student.classId, student.studentId),
       );
       for (const key of [
         "summary",

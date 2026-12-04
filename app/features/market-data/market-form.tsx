@@ -6,7 +6,10 @@ import { Icon } from "~/icon";
 import { lessonTaskField } from "~/features/learning/lesson-task";
 import { FilterOptions } from "./filter-options";
 import { MarketMeasureHelp } from "./market-measure-help";
-import { Form, Link } from "react-router";
+import { Form } from "react-router";
+import { ViewLink } from "~/view-link";
+import { wibDateOf } from "~/wib";
+import { priceChartStart } from "./price-chart-range";
 import { MarketMapFields } from "./market-map-fields";
 import { m } from "~/paraglide/messages.js";
 import { FieldFailure } from "~/described-field";
@@ -60,7 +63,6 @@ export function MarketForm({
   return (
     <Form
       ref={formRef}
-      key={JSON.stringify(filters)}
       method="get"
       action={marketPath(classId)}
       className={styles["form"]}
@@ -75,13 +77,13 @@ export function MarketForm({
           aria-label={m.market_data_view_label()}
         >
           {marketViewOptions().map(({ value, label }) => (
-            <Link
+            <ViewLink
               key={value}
               to={marketSearch({ ...live, view: value }, task)}
               aria-current={filters.view === value ? "true" : undefined}
             >
               {label}
-            </Link>
+            </ViewLink>
           ))}
         </nav>
         <div className={styles["search"]}>
@@ -123,7 +125,7 @@ export function MarketForm({
       </header>
       <MarketMapFields filters={filters} values={values} failures={failures} />
       {failures.range === undefined ? (
-        <input type="hidden" name="range" value={filters.range} />
+        <input type="hidden" name="range" value={live.range} />
       ) : (
         <div className={styles["select"]}>
           <label htmlFor="market-range">
@@ -153,7 +155,10 @@ export function MarketForm({
       <IhsgCard
         index={index}
         quote={indexQuote}
-        closes={indexCloses}
+        closes={indexCloses.filter(
+          (close) =>
+            close.date >= priceChartStart(wibDateOf(props.now), live.range),
+        )}
         filters={live}
         missed={failed.has("IHSG")}
         sharedTime={sharedTime}

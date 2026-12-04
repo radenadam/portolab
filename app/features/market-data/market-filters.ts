@@ -19,6 +19,8 @@ export const marketSorts = [
 ] as const;
 export type MarketSort = (typeof marketSorts)[number];
 export type MarketRange = Exclude<PriceChartRange, "5y">;
+/** The range of the market that reaches furthest back, whose closes hold every shorter range. */
+export const longestMarketRange: MarketRange = "1y";
 export interface MarketFilters {
   query: string;
   sector: Sector | "all";

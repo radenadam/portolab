@@ -2,9 +2,9 @@ import { StudentHome } from "~/features/trading/student-home";
 import { firstNameOf } from "~/features/accounts/first-name-of";
 import { onboardingTitle } from "~/features/trading/onboarding-title";
 import { parseRecordId } from "~/value-parsers";
-import { classMapPath } from "./class-path";
+
 import type { ReactNode } from "react";
-import { data, redirect } from "react-router";
+import { data, redirect, useLocation } from "react-router";
 import { closeHomeSummary } from "~/features/trading/close-home-summary.server";
 import { databaseContext } from "~/database/database.server";
 import { requireUser } from "~/features/accounts/current-session.server";
@@ -14,12 +14,12 @@ import { readHomePortfolio } from "~/features/trading/read-home-portfolio.server
 import type { Route } from "./+types/class-page";
 import { findJoinedClass, findTaughtClass } from "./class-store.server";
 import type { ClassId } from "./classes.schema";
-import { parseClassMapAxis } from "./parse-class-map-axis";
-import { classMapPoints } from "./class-map-points.server";
+import { parseClassMapAxis, readClassMapAxis } from "./parse-class-map-axis";
+import { classMapPoints } from "./class-map-points";
 import { ClassOverviewView } from "./class-overview-view";
 import { readClassOverview } from "./read-class-overview.server";
 import type { ClassOverview } from "./read-class-overview.server";
-import type { ClassMapAxis } from "./class-map";
+
 import { readPriceSourceDescription } from "~/features/market-data/price-source-context.server";
 
 export function meta({ loaderData }: Route.MetaArgs): Route.MetaDescriptors {
@@ -44,8 +44,6 @@ export function loader({ context, params, url, request }: Route.LoaderArgs):
       id: ClassId;
       name: string;
       overview: ClassOverview;
-      axis: ClassMapAxis;
-      points: ReturnType<typeof classMapPoints>;
     }
   | {
       role: "student";
@@ -70,23 +68,17 @@ export function loader({ context, params, url, request }: Route.LoaderArgs):
         throw notFound;
       }
 
-      const axis = parseClassMapAxis(url.searchParams.get("axis"), "axis");
-      if (!axis.ok) throw notFound;
-      const overview = readClassOverview(database, taught, {
-        request,
-        now,
-        delayMinutes: readPriceSourceDescription(context).delayMinutes,
-        sourcePath: classMapPath(taught.id, axis.value),
-      });
+      // The map takes its axis from the address, so the axis changes at once without loading the class again. An axis that does not exist answers as an address that does not exist.
+      if (!parseClassMapAxis(url.searchParams.get("axis"), "axis").ok)
+        throw notFound;
       return {
         role: user.role,
         id: taught.id,
         name: taught.name,
-        overview,
-        axis: axis.value,
-        points: classMapPoints(overview, {
-          axis: axis.value,
-          classId: taught.id,
+        overview: readClassOverview(database, taught, {
+          request,
+          now,
+          delayMinutes: readPriceSourceDescription(context).delayMinutes,
         }),
       };
     }
@@ -140,16 +132,22 @@ export default function ClassPage({
   loaderData,
   actionData,
 }: Route.ComponentProps): ReactNode {
+  const location = useLocation();
   switch (loaderData.role) {
-    case "lecturer":
+    case "lecturer": {
+      const axis = readClassMapAxis(location.search);
       return (
         <ClassOverviewView
           classId={loaderData.id}
           overview={loaderData.overview}
-          axis={loaderData.axis}
-          points={loaderData.points}
+          axis={axis}
+          points={classMapPoints(loaderData.overview, {
+            axis,
+            classId: loaderData.id,
+          })}
         />
       );
+    }
     case "student":
       return (
         <StudentHome

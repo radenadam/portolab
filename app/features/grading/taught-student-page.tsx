@@ -6,6 +6,7 @@ import {
 import { Icon } from "~/icon";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { TabLink } from "~/tab-link";
 import type { UserId } from "~/features/accounts/accounts.schema";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { pathReturningTo } from "~/features/accounts/path-returning-to";
@@ -100,16 +101,16 @@ export function TaughtStudentPage({
           aria-label={m.grading_student_sections_label()}
         >
           {studentPages.map((section) => (
-            <Link
+            <TabLink
               key={section}
               to={pathReturningTo(
                 studentPagePaths[section](student.classId, student.studentId),
                 returnPath,
               )}
-              aria-current={page === section ? "page" : undefined}
+              end
             >
               {tabLabels[section]()}
-            </Link>
+            </TabLink>
           ))}
         </nav>
         <p className={styles["notice"]}>

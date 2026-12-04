@@ -115,13 +115,18 @@ for (const locale of locales) {
       classId: 7 as ClassId,
       portfolioKind,
     });
-    const render = (portfolioKind: PortfolioKind = "membership") =>
+    const render = (
+      portfolioKind: PortfolioKind = "membership",
+      path = "/classes/7",
+    ) =>
       renderMarkupForTest(
         <HomeMapPanel
           home={home}
           classId={7 as ClassId}
           reader={ownerReader(portfolioKind)}
         />,
+        undefined,
+        path,
       );
     const html = render();
     for (const sentence of texts[locale].common.slice(0, -1))
@@ -136,8 +141,12 @@ for (const locale of locales) {
       const labels = texts[locale].classmates[portfolioKind];
       const owner = render(portfolioKind);
       expect(owner).toContain(labels.legend);
-      expect(owner).toContain(`href="${paths[portfolioKind]}"`);
-      expect(owner).toContain(`href="${paths[portfolioKind]}?view=time"`);
+      expect(owner).toContain(
+        `href="${paths[portfolioKind]}#home-map-heading"`,
+      );
+      expect(owner).toContain(
+        `href="${paths[portfolioKind]}?view=time#home-map-heading"`,
+      );
       expect(
         homeMapPoints(home, ownerReader(portfolioKind))?.points.find(
           ({ mark }) => mark.kind === "classmate",
@@ -163,8 +172,9 @@ for (const locale of locales) {
     home.report.market = undefined;
     expect(render()).toContain(texts[locale].common.at(-1));
     home.report.market = knownMarket;
-    home.view = "time";
-    expect(render()).toContain(texts[locale].time[0]);
+    expect(render("membership", "/classes/7?view=time")).toContain(
+      texts[locale].time[0],
+    );
     home.report.history = {
       ok: true,
       value: {
@@ -172,8 +182,9 @@ for (const locale of locales) {
         end: { kind: "missingCloses", codes: ["IHSG"], date: "2026-10-30" },
       },
     };
-    expect(render()).toContain(texts[locale].time[1]);
-    home.view = "map";
+    expect(render("membership", "/classes/7?view=time")).toContain(
+      texts[locale].time[1],
+    );
     home.report.valuation = valuationForTest(["BBCA"]);
     home.measures = { kind: "unpriced", codes: ["TLKM"] };
     home.stockBetas = [{ code: "BBCA", beta: beta(0.69) }];

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { ViewLink } from "~/view-link";
 import { directionOf } from "~/charts/direction-of";
 import { layoutTimeSeries } from "~/charts/time-chart-layout";
 import { TimeSeriesChart } from "~/charts/time-chart";
@@ -57,14 +57,13 @@ export function StockHistoryChart({
           aria-label={m.market_data_chart_range_label()}
         >
           {priceChartRangeOptions().map(({ value: choice, label }) => (
-            <Link
+            <ViewLink
               key={choice}
-              to={pathWithQuery(path, { range: choice, returnTo })}
-              preventScrollReset
+              to={`${pathWithQuery(path, { range: choice, returnTo })}#price-chart-title`}
               aria-current={choice === range ? "true" : undefined}
             >
               {label}
-            </Link>
+            </ViewLink>
           ))}
         </nav>
       </div>

@@ -6,6 +6,7 @@ import { Avatar } from "./avatar";
 import type { AvatarLook } from "./avatar";
 import chipStyles from "./chip.module.css";
 import styles from "./frame.module.css";
+import { HeldPage } from "./held-page";
 import { Icon } from "./icon";
 import type { IconName } from "./icon";
 import { m } from "./paraglide/messages.js";
@@ -156,9 +157,7 @@ export function Frame({
               items.length > 0 && styles["mainAboveTabBar"],
             )}
           >
-            <div className={styles["page"]} data-layout="content">
-              {children}
-            </div>
+            <HeldPage className={styles["page"]}>{children}</HeldPage>
           </main>
         </div>
         {items.length > 0 && (

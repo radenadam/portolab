@@ -4,7 +4,6 @@ import { readHomeWelcome } from "./read-home-welcome.server";
 import { courseSessions } from "~/features/classes/course-calendar";
 import { readHomeDismissedAt } from "~/features/classes/home-dismissal.server";
 import { readAnonymousClassmates } from "~/features/grading/read-anonymous-classmates.server";
-import { parseHomeMapView } from "./parse-home-map-view";
 import { databaseContext } from "~/database/database.server";
 import { listStockHistory } from "~/features/market-data/history-store.server";
 import {
@@ -97,10 +96,8 @@ export function readHomePortfolioData(
   const database = context.get(databaseContext);
   const today = wibDateOf(input.now);
   const rules = idxRulesOn(today);
-  const view = parseHomeMapView(input.url.searchParams.get("view"), "view");
   const measures = readPortfolioMeasures(database, report.valuation);
   return {
-    view: view.ok ? view.value : ("map" as const),
     sessions: courseSessions(input.firstSessionDate),
     classmates: readAnonymousClassmates(database, {
       membershipId:

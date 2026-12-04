@@ -5,7 +5,8 @@ import { smallestOrderLots } from "~/units/lots";
 import { CompanyTile } from "~/features/market-data/stock-name";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { data, Link, useNavigate } from "react-router";
+import { data, Link, useLocation, useNavigate } from "react-router";
+import { readImpactAxis } from "./read-impact-axis";
 import { databaseContext } from "~/database/database.server";
 import { stockPath } from "~/features/market-data/stock-path";
 import { trackedStockCodes } from "~/features/market-data/tracked-instruments";
@@ -104,7 +105,6 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
       code,
       side,
       ticket,
-      selection,
       fields,
       order,
       now,
@@ -174,6 +174,7 @@ export default function TicketPage({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sideRef = useRef(side);
   const navigate = useNavigate();
+  const location = useLocation();
   useEffect(() => {
     sideRef.current = side;
   }, [side]);
@@ -278,7 +279,7 @@ export default function TicketPage({
             rejection={actionData?.rejection}
             limitSteps={actionData?.limitSteps}
             restoreDraft={actionData === undefined && loaderData.restoreDraft}
-            impactAxis={loaderData.selection.axis}
+            impactAxis={readImpactAxis(location.search)}
           />
         ) : (
           <TicketDone

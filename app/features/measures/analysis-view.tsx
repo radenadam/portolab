@@ -7,7 +7,7 @@ import { portfolioStudentName } from "~/features/trading/text-for-reader";
 import type { PortfolioReader } from "~/features/trading/text-for-reader";
 import { NumberText } from "~/number-text";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { ConceptCard } from "~/concept-card";
 import { ConceptLesson } from "~/features/learning/concept-lesson";
@@ -22,7 +22,7 @@ import type { Result } from "~/result";
 import { analysisDataId } from "./analysis-calculation";
 import { DiversificationCalculation } from "./diversification-calculation";
 import { AnalysisMapPanel } from "./analysis-map-panel";
-import type { AnalysisAxis } from "./analysis-axes";
+import { readAnalysisAxisChoice } from "./parse-analysis-axis";
 import {
   AnalysisMeasures,
   analysisMeasures,
@@ -64,7 +64,6 @@ export function AnalysisView({
   marketLine,
   market: latestMarket,
   stocks,
-  axis,
   now,
   source,
   firstSessionDate,
@@ -78,7 +77,6 @@ export function AnalysisView({
   marketLine: Result<StudentLine, StoredMeasureFailure>;
   market: MarketSummary | undefined;
   stocks: StockRow[];
-  axis: AnalysisAxis;
   now: Date;
   source: PriceSourceDescription;
   firstSessionDate: string | null;
@@ -86,6 +84,7 @@ export function AnalysisView({
   showData: boolean;
   showTitle?: boolean;
 }): ReactNode {
+  const axis = readAnalysisAxisChoice(useLocation().search);
   const studentName = portfolioStudentName(reader);
   const explained = explainPortfolioMeasures(measures, reader);
   const portfolio = explained.ok ? explained.value : undefined;

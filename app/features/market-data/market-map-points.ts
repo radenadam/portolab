@@ -12,7 +12,7 @@ import { pathReturningTo } from "~/features/accounts/path-returning-to";
 import { withLessonTask } from "~/features/learning/lesson-task";
 import type { LessonTask } from "~/features/learning/lesson-task";
 import type { readMarket } from "./read-market.server";
-import type { readMarketMap } from "./read-market-map.server";
+import type { MarketRangeMap } from "./market-map-of-range";
 import type { MarketRow } from "./filter-market-rows";
 import type { MarketFilters } from "./market-filters";
 import { marketSearch } from "./market-search";
@@ -20,7 +20,6 @@ import { marketPath } from "./market-path";
 import { stockPath } from "./stock-path";
 import { marketChangeRequirement } from "./market-change-requirement";
 type Risk = Beta | MonthlyReturn;
-type MapData = ReturnType<typeof readMarketMap>;
 
 export function marketMapPoints({
   rows,
@@ -31,7 +30,7 @@ export function marketMapPoints({
   task,
 }: {
   rows: readonly MarketRow[];
-  map: MapData;
+  map: MarketRangeMap;
   reference: ReturnType<typeof readMarket>["marketReference"];
   filters: MarketFilters;
   classId: ClassId;

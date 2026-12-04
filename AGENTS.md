@@ -1,4 +1,5 @@
 # AGENTS.md
+- A switch of a view, such as the axis of a map, the range of a chart, or the filter of a list, changes its part at once without asking the server, keeps the scroll position, and keeps the address in sync. So it is a `ViewLink` of `app/view-link.tsx`, its page holds the data of every option, and the part takes its choice from the address, never from the data of a loader. A tab that opens another page of a section is a `TabLink` of `app/tab-link.tsx`. `e2e/view-switches.test.ts` clicks every switch on the screens of both roles.
 
 Portolab is a portfolio management lab for university classes in Indonesia. Students build portfolios of IDX stocks with virtual cash at real delayed prices, and Portolab computes the measures of the course from their own holdings. The full product brief is [`docs/product.md`](docs/product.md), and every decision with a real alternative is in [`docs/decisions/`](docs/decisions/).
 

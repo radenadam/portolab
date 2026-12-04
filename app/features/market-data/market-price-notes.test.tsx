@@ -101,7 +101,7 @@ for (const locale of locales) {
     const context = await marketContextForTest();
     context.get(databaseContext).delete(stockQuotes).run();
     context.get(databaseContext).delete(indexQuotes).run();
-    const market = readMarket(context, props.now, "3m");
+    const market = readMarket(context, props.now);
     expect(market.quotes).toHaveLength(0);
     const html = renderMarketForTest(props, market);
     expect(html).not.toContain(texts[locale].shared);

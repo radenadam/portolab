@@ -1,5 +1,3 @@
-import { classMapPath } from "./class-path";
-import { studentJournalPath } from "~/features/grading/grading-paths";
 import {
   purchaseForTest,
   acceptedForTest,
@@ -31,7 +29,6 @@ import type { Locale } from "~/paraglide/runtime.js";
 import { locales } from "~/paraglide/runtime.js";
 import { switchLocaleForTest } from "~/switch-locale-for-test";
 import { readClassOverview } from "./read-class-overview.server";
-import { orderEntryId } from "~/features/trading/order-entry-id";
 import type { OrderId } from "~/features/trading/trading.schema";
 
 const texts: Record<
@@ -119,12 +116,7 @@ for (const locale of locales) {
       expect(state.kind).toBe("filled");
       saveOrderState(fixture.database, id, state);
     }
-    const sourcePath = classMapPath(fixture.taughtClass.id, "deviation");
-    const overview = overviewAt(
-      fixture,
-      new Date("2026-11-02T04:02:00Z"),
-      sourcePath,
-    );
+    const overview = overviewAt(fixture, new Date("2026-11-02T04:02:00Z"));
     expect(overview.reasons.map((reason) => reason.reason)).toEqual([
       "First reason",
       "Second reason",
@@ -139,15 +131,9 @@ for (const locale of locales) {
     const firstOrderId = orderIds[0];
     if (firstReason === undefined || firstOrderId === undefined)
       throw new Error("The overview has a filled reason.");
-    const reasonAddress = new URL(firstReason.href, "http://localhost");
-    expect(reasonAddress.searchParams.get("returnTo")).toBe(
-      `${sourcePath}#class-reasons`,
-    );
-    expect(reasonAddress.pathname).toBe(
-      studentJournalPath(fixture.taughtClass.id, member.id),
-    );
-    // The link lands on the row of the order in the list of the student, which carries the same id.
-    expect(reasonAddress.hash).toBe(`#${orderEntryId(firstOrderId)}`);
+    // The card links each reason to the row of its order in the journal of its student.
+    expect(firstReason.studentId).toBe(member.id);
+    expect(firstReason.orderId).toBe(firstOrderId);
   });
 
   test(`counts orders in the WIB week and uses the latest order as activity, while keeping every unmeasured student in ${languageNames[locale]}`, async () => {
@@ -233,12 +219,10 @@ for (const locale of locales) {
 function overviewAt(
   { database, taughtClass }: Awaited<ReturnType<typeof classOfStudentsForTest>>,
   now: Date,
-  sourcePath = classMapPath(taughtClass.id, "beta"),
 ): ReturnType<typeof readClassOverview> {
   return readClassOverview(database, taughtClass, {
     request: new Request("http://localhost/"),
     now,
     delayMinutes: 10,
-    sourcePath,
   });
 }

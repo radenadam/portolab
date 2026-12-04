@@ -74,11 +74,12 @@ for (const locale of locales)
     const url = new URL(
       `http://localhost/classes/${String(classId)}/market?view=map`,
     );
-    const map = readMarketMap(
-      context,
-      { request: new Request(url), url, classId: String(classId), now },
-      "1m",
-    );
+    const map = readMarketMap(context, {
+      request: new Request(url),
+      url,
+      classId: String(classId),
+      now,
+    });
     const filters = { ...defaultMarketFilters, view: "map" as const };
     const html = renderMarketForTest(props, {
       classId,

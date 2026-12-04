@@ -33,7 +33,11 @@ import { StockStatistics } from "./stock-statistics";
 import { readStockDayRange } from "./read-stock-day-range.server";
 import { readStockYearRange } from "./read-stock-year-range.server";
 import { stockPriceRange } from "./stock-price-range";
-import { parsePriceChartRange, priceChartStart } from "./price-chart-range";
+import {
+  longestPriceChartRange,
+  priceChartStart,
+  readPriceChartRange,
+} from "./price-chart-range";
 import { trackedStockCodes, universeOn } from "./tracked-instruments";
 import { watchedCodes } from "~/features/watchlist/watchlist-store.server";
 
@@ -62,12 +66,9 @@ export function loader({ context, params, request, url }: Route.LoaderArgs) {
   );
   const attempt = attemptForCodes(prices.latestAttempt, [code]);
   const history = listStockHistory(database, code);
-  const selectedRange = parsePriceChartRange(
-    url.searchParams.get("range"),
-    "range",
-  );
-  const chartRange = selectedRange.ok ? selectedRange.value : "1y";
-  const chartStart = priceChartStart(wibDateOf(now), chartRange);
+  const today = wibDateOf(now);
+  // The closes cover the longest range, so that a switch of the range changes the chart at once without asking the server again.
+  const chartStart = priceChartStart(today, longestPriceChartRange);
   const rules = idxRulesOn(wibDateOf(now));
   const universe = universeOn(wibDateOf(now));
   const watched = watchedCodes(database, reader.id).includes(code);
@@ -98,10 +99,10 @@ export function loader({ context, params, request, url }: Route.LoaderArgs) {
     history: {
       ...history,
       closes: history.closes.filter(
-        (point) => point.date >= chartStart && point.date <= wibDateOf(now),
+        (point) => point.date >= chartStart && point.date <= today,
       ),
     },
-    chartRange,
+    today,
     range: readStockYearRange(stockPriceRange(history, wibDateOf(now))),
     measures: readStockMeasures(database, code),
     ...portfolio,
@@ -124,6 +125,8 @@ function StockPageContent({
   const { classId, code, holding } = stock;
   const ticket = useOutlet();
   const location = useLocation();
+  const chartRange = readPriceChartRange(location.search);
+  const chartStart = priceChartStart(stock.today, chartRange);
   const visibleTask = ticket === null ? stock.task : undefined;
   return (
     <TicketDraftMemory key={stock.draftKey} storageKey={stock.draftKey}>
@@ -172,9 +175,14 @@ function StockPageContent({
             aria-label={m.market_data_price_chart_title({ code })}
           >
             <StockHistoryChart
-              history={stock.history}
+              history={{
+                ...stock.history,
+                closes: stock.history.closes.filter(
+                  (point) => point.date >= chartStart,
+                ),
+              }}
               path={`${location.pathname}${location.search}`}
-              range={stock.chartRange}
+              range={chartRange}
               returnTo={stock.returnTo}
             />
           </section>

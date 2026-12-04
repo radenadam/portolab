@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { NavLink, Outlet } from "react-router";
+import { Outlet } from "react-router";
+import { TabLink } from "~/tab-link";
 import { formatRupiah } from "~/formatting";
 import { NumberText } from "~/number-text";
 import { pageTitle } from "~/page-title";
@@ -35,15 +36,15 @@ export default function DemonstrationPage({
           className={styles["tabs"]}
           aria-label={m.trading_demonstration_title()}
         >
-          <NavLink to={path} end>
+          <TabLink to={path} end>
             {m.trading_demonstration_summary_label()}
-          </NavLink>
-          <NavLink to={activityPath(loaderData.classId, "demonstration")}>
+          </TabLink>
+          <TabLink to={activityPath(loaderData.classId, "demonstration")}>
             {m.trading_demonstration_activity_label()}
-          </NavLink>
-          <NavLink to={measuresPath(loaderData.classId, "demonstration")}>
+          </TabLink>
+          <TabLink to={measuresPath(loaderData.classId, "demonstration")}>
             {m.trading_demonstration_analysis_label()}
-          </NavLink>
+          </TabLink>
         </nav>
       </header>
       <p className={styles["notice"]}>

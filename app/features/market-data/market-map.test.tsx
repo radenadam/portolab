@@ -9,6 +9,7 @@ import { beta } from "~/units/beta";
 import { monthlyReturn } from "~/units/monthly-return";
 import { cumulativeReturn } from "~/units/cumulative-return";
 import {
+  marketMapForTest,
   marketViewPropsForTest,
   renderMarketForTest,
 } from "./market-view-for-test";
@@ -125,6 +126,7 @@ for (const locale of locales)
       },
       portfolioFailure: undefined,
     };
+    const { heldCodes, portfolioFailure, ...range } = map;
     for (const [index, mapRange] of ["1m", "3m", "1y"].entries()) {
       for (const axis of ["beta", "risk"] as const) {
         const filters = {
@@ -153,7 +155,7 @@ for (const locale of locales)
         const html = renderMarketForTest(props, {
           filters,
           values: filters,
-          map,
+          map: marketMapForTest(range, { heldCodes, portfolioFailure }),
         });
         for (const text of texts[locale].common) expect(html).toContain(text);
         expect(html).toContain(texts[locale].vertical[index]);
@@ -169,7 +171,10 @@ for (const locale of locales)
     const filters = { ...defaultMarketFilters, view: "map" as const };
     const missing = renderMarketForTest(props, {
       filters,
-      map: { ...map, marketChange: undefined },
+      map: marketMapForTest(
+        { ...range, marketChange: undefined },
+        { heldCodes, portfolioFailure },
+      ),
     });
     expect(missing).toContain(texts[locale].missing);
   });

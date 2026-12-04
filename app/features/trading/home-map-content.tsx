@@ -104,7 +104,8 @@ function HomeMapDrawing({
           <NumberText>
             {(textValue) =>
               homeChartFailure(
-                { ...home, view: "map" },
+                home,
+                "map",
                 readerWithTextName(reader, textValue),
               )
             }
@@ -174,7 +175,8 @@ function HomeTimePlot({
           <NumberText>
             {(textValue) =>
               homeChartFailure(
-                { ...home, view: "time" },
+                home,
+                "time",
                 readerWithTextName(reader, textValue),
               )
             }
@@ -187,10 +189,11 @@ function HomeTimePlot({
 
 function homeChartFailure(
   home: HomePortfolioData,
+  view: HomeMapView,
   reader: PortfolioReader,
 ): string {
   if (!home.report.history.ok) return missingCalendarText(reader);
-  switch (home.view) {
+  switch (view) {
     case "map":
       return textForReader(reader, {
         owner: () =>

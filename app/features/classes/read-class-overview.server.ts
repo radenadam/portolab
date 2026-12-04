@@ -5,11 +5,9 @@ import { classDiscussion } from "./class-discussion";
 import { classCalendarOf } from "./course-calendar";
 import type { TeachingStudent } from "./class-teaching";
 import { lotCount } from "~/features/trading/count-parts";
-import { studentJournalPath } from "~/features/grading/grading-paths";
-import { pathReturningTo } from "~/features/accounts/path-returning-to";
-import { orderEntryId } from "~/features/trading/order-entry-id";
 import { latestPortfolioActivity } from "~/features/trading/latest-portfolio-activity";
 import type { Portfolio } from "~/features/trading/portfolio-store.server";
+import type { OrderId } from "~/features/trading/trading.schema";
 import type { Database } from "~/database/database.server";
 import { startOfWeek } from "~/calendar-dates";
 import { holdingQuoteFailureText } from "~/features/trading/holding-quote-failure-text";
@@ -34,7 +32,6 @@ interface OverviewOptions {
   request: Request;
   now: Date;
   delayMinutes: number;
-  sourcePath: string;
 }
 
 type OverviewClass = Pick<
@@ -62,7 +59,8 @@ export interface ClassOverview {
     name: string;
     heading: string;
     reason: string;
-    href: string;
+    studentId: ClassStudent["id"];
+    orderId: OrderId;
   }[];
   summary: ReturnType<typeof classSummary>;
   marketDeviation: MonthlyReturn | undefined;
@@ -76,7 +74,7 @@ export interface ClassOverview {
 export function readClassOverview(
   database: Database,
   taught: OverviewClass,
-  { request, now, delayMinutes, sourcePath }: OverviewOptions,
+  { request, now, delayMinutes }: OverviewOptions,
 ): ClassOverview {
   const rows: ReturnType<typeof readOverviewStudent>[] = [];
   const compared: { portfolio: CumulativeReturn; market: CumulativeReturn }[] =
@@ -90,7 +88,6 @@ export function readClassOverview(
         request,
         now,
         delayMinutes,
-        sourcePath,
       },
     );
     const { overview } = read;
@@ -129,13 +126,16 @@ export function readClassOverview(
       summary,
       now,
     }),
-    reasons: reasons.map(({ key, name, heading, reason, href }) => ({
-      key,
-      name,
-      heading,
-      reason,
-      href,
-    })),
+    reasons: reasons.map(
+      ({ key, name, heading, reason, studentId, orderId }) => ({
+        key,
+        name,
+        heading,
+        reason,
+        studentId,
+        orderId,
+      }),
+    ),
     students: rows.map((row) => row.overview),
     summary,
     marketDeviation: market.ok
@@ -223,11 +223,7 @@ function readOverviewStudent(
           heading: headings[order.side](inputs),
           reason: order.reason,
           time: order.state.fill.filledAt.getTime(),
-          href:
-            pathReturningTo(
-              studentJournalPath(taught.id, student.id),
-              `${options.sourcePath}#class-reasons`,
-            ) + `#${orderEntryId(order.id)}`,
+          studentId: student.id,
         },
       ];
     }),

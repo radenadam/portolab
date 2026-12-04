@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { FieldFailure } from "~/described-field";
+import { isUnmodifiedClick } from "~/is-unmodified-click";
 import type { LessonTask } from "~/features/learning/lesson-task";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { m } from "~/paraglide/messages.js";
@@ -112,6 +113,11 @@ export function MarketOrder({
             )}`}
             aria-label={directionLinks[live.direction]()}
             preventScrollReset
+            onClick={(event) => {
+              if (!isUnmodifiedClick(event)) return;
+              event.preventDefault();
+              setLive({ ...live, direction: otherDirection[live.direction] });
+            }}
           >
             <OrderIcon path={descendingPath} />
           </Link>

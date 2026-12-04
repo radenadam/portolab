@@ -17,7 +17,6 @@ export function homePortfolioForTest(
 ): HomePortfolioData {
   const database = databaseWithClosesForTest();
   return {
-    view: "map",
     classmates: [],
     sessions: [],
     stockBetas: [],

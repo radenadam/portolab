@@ -10,8 +10,6 @@ export function readImpactSelection(url: URL) {
   const share = parseImpactShare(shareValue, m.trading_impact_share_label());
   const axis = parseAnalysisAxis(axisValue, m.trading_impact_axis_label());
   return {
-    share: share.ok ? share.value : undefined,
-    axis: axis.ok && axisValue !== null ? axis.value : undefined,
     fields:
       share.ok && axis.ok
         ? undefined

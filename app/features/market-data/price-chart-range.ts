@@ -10,6 +10,10 @@ import { monthsPerYear } from "~/time-units";
 
 const priceChartRanges = ["1m", "3m", "1y", "5y"] as const;
 export type PriceChartRange = (typeof priceChartRanges)[number];
+/** The range of a chart that a page shows until the reader chooses another. */
+export const defaultPriceChartRange: PriceChartRange = "1y";
+/** The range of a chart that reaches furthest back, whose closes hold every shorter range. */
+export const longestPriceChartRange: PriceChartRange = "5y";
 export const priceChartMonths: Readonly<Record<PriceChartRange, number>> = {
   "1m": 1,
   "3m": 3,
@@ -35,12 +39,21 @@ export function parsePriceChartRange(
   value: unknown,
   source: string,
 ): Result<PriceChartRange, string> {
-  if (value === null) return succeed("1y");
+  if (value === null) return succeed(defaultPriceChartRange);
   if (typeof value === "string") {
     const text = checkFieldLengthForReader(value, source);
     if (!text.ok) return text;
   }
   return parseChoice(value, source, priceChartRanges);
+}
+
+/** The range that the search of an address chooses. A link of the page writes only a range that exists, so an address that someone changed by hand shows a year. */
+export function readPriceChartRange(search: string): PriceChartRange {
+  const range = parsePriceChartRange(
+    new URLSearchParams(search).get("range"),
+    "range",
+  );
+  return range.ok ? range.value : defaultPriceChartRange;
 }
 
 /** A month may lack the starting day, so subtracting months must stay inside it. */

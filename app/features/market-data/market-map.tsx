@@ -4,6 +4,7 @@ import { marketMapRangeText } from "./market-map-range-text";
 import { marketMapPoints } from "./market-map-points";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { ViewLink } from "~/view-link";
 import { RiskMap } from "~/charts/risk-map";
 import { RiskMapLegend } from "~/charts/risk-map-legend";
 import { MapCorners, mapCornerLabels } from "~/charts/map-corners";
@@ -18,7 +19,7 @@ import { pathReturningTo } from "~/features/accounts/path-returning-to";
 import { withLessonTask } from "~/features/learning/lesson-task";
 import type { LessonTask } from "~/features/learning/lesson-task";
 import type { readMarket } from "./read-market.server";
-import type { readMarketMap } from "./read-market-map.server";
+import type { MarketRangeMap } from "./market-map-of-range";
 import type { MarketRow } from "./filter-market-rows";
 import { marketRangeOptions, marketAxisOptions } from "./market-filters";
 import type { MarketFilters } from "./market-filters";
@@ -26,8 +27,6 @@ import { marketSearch } from "./market-search";
 import { stockPath } from "./stock-path";
 import { QuoteTime } from "./quote-time";
 import styles from "./market-map.module.css";
-
-type MapData = ReturnType<typeof readMarketMap>;
 
 export function MarketMap({
   rows,
@@ -40,7 +39,7 @@ export function MarketMap({
   failed,
 }: {
   rows: readonly MarketRow[];
-  map: MapData | undefined;
+  map: MarketRangeMap;
   reference: ReturnType<typeof readMarket>["marketReference"];
   filters: MarketFilters;
   classId: ClassId;
@@ -48,7 +47,6 @@ export function MarketMap({
   sharedTime: Date | undefined;
   failed: ReadonlySet<string>;
 }): ReactNode {
-  if (map === undefined) return null;
   const { axis, riskLabel, returnLabel, points, market, omitted, returnPath } =
     marketMapPoints({ rows, map, reference, filters, classId, task });
   const corners = marketMapCorners();
@@ -65,14 +63,13 @@ export function MarketMap({
           aria-label={m.market_data_map_range_label()}
         >
           {marketRangeOptions().map(({ value, label }) => (
-            <Link
+            <ViewLink
               key={value}
-              to={marketSearch({ ...filters, mapRange: value }, task)}
+              to={`${marketSearch({ ...filters, mapRange: value }, task)}#market-map-title`}
               aria-current={filters.mapRange === value ? "true" : undefined}
-              preventScrollReset
             >
               {label}
-            </Link>
+            </ViewLink>
           ))}
         </nav>
         <nav
@@ -80,14 +77,13 @@ export function MarketMap({
           aria-label={m.market_data_map_axis_label()}
         >
           {marketAxisOptions().map(({ value, label }) => (
-            <Link
+            <ViewLink
               key={value}
-              to={marketSearch({ ...filters, axis: value }, task)}
+              to={`${marketSearch({ ...filters, axis: value }, task)}#market-map-title`}
               aria-current={filters.axis === value ? "true" : undefined}
-              preventScrollReset
             >
               {label}
-            </Link>
+            </ViewLink>
           ))}
         </nav>
       </div>

@@ -17,10 +17,10 @@ import {
 } from "./market-range-change";
 import type { MarketRange } from "./market-filters";
 
+/** The map of the market reads the change of every range, so that a switch of the range changes the map at once without asking the server again. */
 export function readMarketMap(
   context: Readonly<RouterContextProvider>,
   input: { request: Request; url: URL; classId: string; now: Date },
-  range: MarketRange,
 ) {
   const database = context.get(databaseContext);
   const member = readTradingPortfolio(context, input);
@@ -37,59 +37,73 @@ export function readMarketMap(
     },
   );
   const prices = readPrices(context, input.now);
-  const from = priceChartStart(wibDateOf(input.now), range);
-  const changes = prices.quotes.map((quote) => ({
-    code: quote.code,
-    change:
-      quote.kind === "stock"
-        ? marketRangeChange(
-            listStockHistory(database, quote.code).closes,
-            from,
-            {
-              value: splitAdjustedRupiah(quote.price),
-              quotedAt: quote.quotedAt,
-            },
-          )
-        : marketRangeChange(
-            listIndexHistory(database, quote.code).closes,
-            from,
-            {
-              value: quote.level,
-              quotedAt: quote.quotedAt,
-            },
-          ),
-  }));
+  // Each history is read once and serves every range.
+  const changesFrom = prices.quotes.map((quote) => {
+    if (quote.kind === "stock") {
+      const closes = listStockHistory(database, quote.code).closes;
+      const end = {
+        value: splitAdjustedRupiah(quote.price),
+        quotedAt: quote.quotedAt,
+      };
+      return {
+        code: quote.code,
+        changeFrom: (from: string) => marketRangeChange(closes, from, end),
+      };
+    }
+    const closes = listIndexHistory(database, quote.code).closes;
+    const end = { value: quote.level, quotedAt: quote.quotedAt };
+    return {
+      code: quote.code,
+      changeFrom: (from: string) => marketRangeChange(closes, from, end),
+    };
+  });
   const total = valuation.total;
-  const portfolioChange =
-    total === undefined
-      ? undefined
-      : marketPortfolioChange(
-          valuation.holdings.flatMap((holding) =>
-            holding.kind === "priced"
-              ? [
-                  {
-                    weight: portfolioWeightOf(holding.value, total.value),
-                    change: changes.find((stock) => stock.code === holding.code)
-                      ?.change,
-                  },
-                ]
-              : [],
-          ),
-        );
+  const rangeMap = (range: MarketRange) => {
+    const from = priceChartStart(wibDateOf(input.now), range);
+    const changes = changesFrom.map(({ code, changeFrom }) => ({
+      code,
+      change: changeFrom(from),
+    }));
+    const portfolioChange =
+      total === undefined
+        ? undefined
+        : marketPortfolioChange(
+            valuation.holdings.flatMap((holding) =>
+              holding.kind === "priced"
+                ? [
+                    {
+                      weight: portfolioWeightOf(holding.value, total.value),
+                      change: changes.find(
+                        (stock) => stock.code === holding.code,
+                      )?.change,
+                    },
+                  ]
+                : [],
+            ),
+          );
+    return {
+      from,
+      changes,
+      marketChange: changes.find((stock) => stock.code === marketIndex.code)
+        ?.change,
+      portfolio:
+        measures.ok && portfolioChange !== undefined
+          ? {
+              beta: measures.value.beta,
+              standardDeviation: measures.value.standardDeviation,
+              change: portfolioChange,
+            }
+          : undefined,
+    };
+  };
+  const ranges: Record<MarketRange, ReturnType<typeof rangeMap>> = {
+    "1m": rangeMap("1m"),
+    "3m": rangeMap("3m"),
+    "1y": rangeMap("1y"),
+  };
   return {
-    from,
-    changes,
-    marketChange: changes.find((stock) => stock.code === marketIndex.code)
-      ?.change,
+    ranges,
     heldCodes: valuation.holdings.map((holding) => holding.code),
-    portfolio:
-      measures.ok && portfolioChange !== undefined
-        ? {
-            beta: measures.value.beta,
-            standardDeviation: measures.value.standardDeviation,
-            change: portfolioChange,
-          }
-        : undefined,
     portfolioFailure: measures.ok ? undefined : measures.failure,
   };
 }

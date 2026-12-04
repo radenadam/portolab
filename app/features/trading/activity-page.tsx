@@ -27,15 +27,12 @@ export default function ActivityPage({
   loaderData,
   actionData,
 }: Route.ComponentProps): ReactNode {
-  const cancelFailure = actionData?.cancelFailure;
-  const filter = cancelFailure === undefined ? loaderData.filter : "all";
   return (
     <ActivityView
       {...loaderData}
       base={loaderData.path}
       showTitle={!loaderData.demonstration}
-      filter={filter}
-      cancelFailure={cancelFailure}
+      cancelFailure={actionData?.cancelFailure}
     />
   );
 }

@@ -5,7 +5,11 @@ import type { Locale } from "~/paraglide/runtime.js";
 import { switchLocaleForTest } from "~/switch-locale-for-test";
 import { expect, test } from "vitest";
 import { fieldMaximumLength } from "~/form-size";
-import { activityStatus, parseActivityFilter } from "./activity-selection";
+import {
+  activityStatus,
+  parseActivityFilter,
+  readActivitySelection,
+} from "./activity-selection";
 import { activityNowForTest, activityOrderForTest } from "./activity-for-test";
 
 test("parses each status, defaults a missing status to all, and rejects other input", () => {
@@ -64,4 +68,24 @@ test("groups waiting and resting together and derives expiry at its exact moment
     );
     expect(activityStatus(order, order.expiresAt)).toBe("expired");
   }
+});
+
+test("reads the filter of an address, and shows every order with the field of a status that does not exist", () => {
+  switchLocaleForTest("en");
+  expect(readActivitySelection("?status=filled&returnTo=%2F")).toEqual({
+    filter: "filled",
+    fields: undefined,
+  });
+  expect(readActivitySelection("")).toEqual({
+    filter: "all",
+    fields: undefined,
+  });
+  const refused = parseActivityFilter("lost", "Filter by status");
+  expect(readActivitySelection("?status=lost")).toEqual({
+    filter: "all",
+    fields: {
+      status: "lost",
+      statusFailure: refused.ok ? undefined : refused.failure,
+    },
+  });
 });

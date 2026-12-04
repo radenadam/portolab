@@ -43,7 +43,6 @@ export function readAnalysisPage(
     classId: place.classId,
     report,
     ...readAnalysis(database, report),
-    axis: axis.value,
     now,
     source,
     firstSessionDate: place.firstSessionDate,

@@ -12,11 +12,10 @@ import { locales } from "~/paraglide/runtime.js";
 import { switchLocaleForTest } from "~/switch-locale-for-test";
 import { cumulativeReturn } from "~/units/cumulative-return";
 import { ClassOverviewView } from "./class-overview-view";
-import { classMapPoints } from "./class-map-points.server";
+import { classMapPoints } from "./class-map-points";
 import type { ClassMapAxis } from "./class-map";
 import { readClassOverview } from "./read-class-overview.server";
 import { classSummary } from "./class-summary";
-import { classMapPath } from "./class-path";
 
 const texts: Record<
   Locale,
@@ -113,7 +112,6 @@ for (const locale of locales) {
       request: new Request("http://localhost/classes/1"),
       now: new Date("2026-11-02T03:00:00Z"),
       delayMinutes: 10,
-      sourcePath: classMapPath(classId, "beta"),
     });
     expect(overview.students).toEqual([]);
     for (const axis of ["beta", "deviation"] satisfies ClassMapAxis[]) {

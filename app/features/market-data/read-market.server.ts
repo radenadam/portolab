@@ -12,16 +12,15 @@ import { readStockRows } from "~/features/measures/read-measures.server";
 import { wibDateOf } from "~/wib";
 import { listIndexHistory, listStockHistory } from "./history-store.server";
 import { priceChartStart } from "./price-chart-range";
-import type { MarketRange } from "./market-filters";
+import { longestMarketRange } from "./market-filters";
 import type { MarketRow } from "./filter-market-rows";
 import { readPrices } from "./read-prices.server";
 import { marketIndex, universeOn } from "./tracked-instruments";
 
-/** An outage must never make a stock disappear, so the universe defines the rows independently of quotes and measures. */
+/** An outage must never make a stock disappear, so the universe defines the rows independently of quotes and measures. The closes of the index cover the longest range, so that a switch of the range changes the chart at once without asking the server again. */
 export function readMarket(
   context: Readonly<RouterContextProvider>,
   now: Date,
-  range: MarketRange,
 ) {
   const database = context.get(databaseContext);
   const prices = readPrices(context, now);
@@ -51,7 +50,7 @@ export function readMarket(
       };
     });
   const market = measureStoredMarket(database);
-  const from = priceChartStart(date, range);
+  const from = priceChartStart(date, longestMarketRange);
   return {
     ...prices,
     index: marketIndex.code,

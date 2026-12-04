@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import { listStudents } from "~/features/classes/class-store.server";
-import { classPath } from "~/features/classes/class-path";
-import { classMapPoints } from "~/features/classes/class-map-points.server";
+import { classMapPoints } from "~/features/classes/class-map-points";
 import { readClassOverview } from "~/features/classes/read-class-overview.server";
 import type { ClassMapAxis } from "~/features/classes/parse-class-map-axis";
 import { readPortfolioMeasures } from "~/features/measures/read-measures.server";
@@ -139,7 +138,6 @@ for (const reader of readers) {
 function overviewOf({ database, taughtClass }: ClassFixture) {
   return readClassOverview(database, taughtClass, {
     ...moment,
-    sourcePath: classPath(taughtClass.id),
   });
 }
 
