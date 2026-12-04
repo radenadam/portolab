@@ -1,3 +1,4 @@
+import { browserMoment } from "./browser-moment.ts";
 import type { Page } from "@playwright/test";
 import type { TestClass } from "./create-test-class.ts";
 import { chosenPassword, signInAndReturn } from "./accounts.ts";
@@ -11,7 +12,7 @@ export async function signInAsTestStudent(
   student: string | { name: string; username: string },
 ): Promise<string> {
   const details = typeof student === "string" ? { name: student } : student;
-  const now = new Date();
+  const now = browserMoment;
   const { username } = await writeTestDatabase((database) =>
     createClassStudent(database, testClass.id, { ...details, now }),
   );

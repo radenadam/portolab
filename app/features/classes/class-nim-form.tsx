@@ -24,12 +24,12 @@ export function ClassNimForm({
         </NumberText>
       </h2>
       <Form
-        key={ownAnswer?.savedAt ?? "unsaved"}
+        key={ownAnswer?.saveKey ?? "unsaved"}
         method="post"
         className={formStyles["form"]}
       >
         <input type="hidden" name="classId" value={joined.id} />
-        {ownAnswer?.savedAt !== undefined && (
+        {ownAnswer?.saveKey !== undefined && (
           <FormSuccess
             text={
               ownAnswer.nim === ""

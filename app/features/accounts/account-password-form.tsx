@@ -6,9 +6,9 @@ import { m } from "~/paraglide/messages.js";
 import type { NewPasswordFailures } from "./account-fields";
 import { NewPasswordFields } from "./new-password-fields";
 
-/** The answer to the form of the password: when Portolab saved the password, so that the form starts over without it, or the reason that each field or the whole form was not accepted. */
+/** A save has its own key so the form can clear the password fields. A refusal gives the reason at the field or above the form. */
 export interface PasswordAnswer extends NewPasswordFailures {
-  savedAt: string | undefined;
+  saveKey: string | undefined;
   failure: string | undefined;
   currentPasswordFailure: string | undefined;
 }
@@ -21,11 +21,11 @@ export function AccountPasswordForm({
 }): ReactNode {
   return (
     <Form
-      key={answer?.savedAt ?? "unsaved"}
+      key={answer?.saveKey ?? "unsaved"}
       method="post"
       className={formStyles["form"]}
     >
-      {answer?.savedAt !== undefined && (
+      {answer?.saveKey !== undefined && (
         <FormSuccess text={m.accounts_password_changed_notice()} />
       )}
       {answer?.failure !== undefined && <FormFailure text={answer.failure} />}

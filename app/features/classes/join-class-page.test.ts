@@ -8,6 +8,7 @@ import {
 import { formatJoinCode } from "./join-code";
 import { loader } from "./join-class-page";
 import { joinLimits } from "./join-limiters.server";
+import { requestMomentContext } from "~/request-moment-context.server";
 
 /** Loads the address of a code with the headers that a browser sends, as the server does for a visitor who is not signed in. */
 function loadAddressOfCode(
@@ -29,6 +30,7 @@ test("checks no code that another site makes a browser load, so such a site cann
   const database = openDatabaseForTest();
   const { joinCode } = await createLecturerWithClassForTest(database);
   const context = joinContextForTest(database);
+  context.set(requestMomentContext, new Date("2026-11-02T03:00:00Z"));
   for (
     let attempt = 0;
     attempt < joinLimits.wrongCodes.failures;

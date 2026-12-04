@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import {
   cancelActivityOrder,
   readActivityPage,
@@ -7,9 +8,15 @@ import type { Route } from "./+types/demonstration-activity-page";
 export { default, shouldRevalidate } from "./activity-page";
 
 export function loader(args: Route.LoaderArgs) {
-  return readActivityPage({ ...args, now: new Date() }, "demonstration");
+  return readActivityPage(
+    { ...args, now: args.context.get(requestMomentContext) },
+    "demonstration",
+  );
 }
 
 export function action(args: Route.ActionArgs) {
-  return cancelActivityOrder({ ...args, now: new Date() }, "demonstration");
+  return cancelActivityOrder(
+    { ...args, now: args.context.get(requestMomentContext) },
+    "demonstration",
+  );
 }

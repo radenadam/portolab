@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { data, redirect } from "react-router";
 import { databaseContext } from "~/database/database.server";
 import { requireUser } from "~/features/accounts/current-session.server";
@@ -31,7 +32,7 @@ export async function action({
     watchlistOperations,
   );
   if (!code.ok || !operation.ok) throw data(null, { status: 404 });
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const database = context.get(databaseContext);
   database.transaction(() => {
     requireReaderClass(context, source, params.classId);

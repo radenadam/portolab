@@ -7,9 +7,9 @@ import type { User } from "./account";
 import type { AccountFormFailures } from "./account-fields";
 import { NameField } from "./account-form-fields";
 
-/** The answer to the form of the name: when Portolab saved the name, so that the form starts over, and the field as the form then shows it, which holds the name as the rule of names saved it, or the name as the person typed it with the reason that it does not follow the rule. */
+/** A save has its own key so the form starts over even when the stored name stays the same. A refusal keeps the input and its reason. */
 export interface NameAnswer {
-  savedAt: string | undefined;
+  saveKey: string | undefined;
   field: Pick<AccountFormFailures, "name" | "nameFailure">;
 }
 
@@ -23,11 +23,11 @@ export function AccountNameForm({
   return (
     // The form starts over with each save, also when the rule of names saved the stored name again, such as without the spaces around it. React Router gives the page the answer before the loaders read the account again, so the field takes the saved name from the answer.
     <Form
-      key={answer?.savedAt ?? "unsaved"}
+      key={answer?.saveKey ?? "unsaved"}
       method="post"
       className={formStyles["form"]}
     >
-      {answer?.savedAt !== undefined && (
+      {answer?.saveKey !== undefined && (
         <FormSuccess text={m.accounts_name_changed_notice()} />
       )}
       <NameField

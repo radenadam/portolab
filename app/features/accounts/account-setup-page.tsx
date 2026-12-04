@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { NumberText } from "~/number-text";
 import type { ReactNode } from "react";
 import { data, Form, redirect } from "react-router";
@@ -62,7 +63,7 @@ export function loader({ context, request, url }: Route.LoaderArgs): {
 }
 
 export async function action({ context, request, url }: Route.ActionArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const session = requireSession(context, url);
   const form = await request.formData();
   const destination = returnDestination(form.get("returnTo"), request);

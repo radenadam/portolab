@@ -1,3 +1,4 @@
+import { browserMoment } from "./browser-moment.ts";
 import type { ClassId } from "../app/features/classes/classes.schema.ts";
 import { startingCashLimits } from "../app/features/classes/class-rules.ts";
 import { rupiah } from "../app/units/rupiah.ts";
@@ -239,7 +240,7 @@ for (const locale of locales) {
           .run();
         database
           .update(classes)
-          .set({ firstSessionDate: addDays(wibDateOf(new Date()), -9 * 7) })
+          .set({ firstSessionDate: addDays(wibDateOf(browserMoment), -9 * 7) })
           .where(eq(classes.id, classId))
           .run();
       });

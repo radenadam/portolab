@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Database } from "~/database/database.server";
 import type { UserId } from "~/features/accounts/accounts.schema";
 import { typedText } from "~/form-text";
@@ -11,7 +12,7 @@ import { setStudentNim } from "./set-student-nim.server";
 
 export interface NimAnswer extends NimFieldValue {
   classId: ClassId;
-  savedAt: string | undefined;
+  saveKey: string | undefined;
 }
 
 /** What the form of the NIM of a class did: it saved the NIM, it refused the field, or it named a class that the student is not in. */
@@ -23,7 +24,7 @@ export type NimChange =
 /** The account page finds the signed-in student before it calls this. */
 export function changeStudentNim(
   database: Database,
-  { studentId, form, now }: { studentId: UserId; form: FormData; now: Date },
+  { studentId, form }: { studentId: UserId; form: FormData },
 ): NimChange {
   const classId = parseRecordId<ClassId>(form.get("classId"), "classId");
   if (
@@ -39,7 +40,7 @@ export function changeStudentNim(
         classId: classId.value,
         nim: typedText(form.get("nim")),
         nimFailure: nim.failure,
-        savedAt: undefined,
+        saveKey: undefined,
       },
     };
   // The operator can delete the membership between the lookup and this write.
@@ -57,7 +58,7 @@ export function changeStudentNim(
       classId: classId.value,
       nim: nim.value ?? "",
       nimFailure: undefined,
-      savedAt: now.toISOString(),
+      saveKey: randomUUID(),
     },
   };
 }
