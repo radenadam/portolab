@@ -12,19 +12,17 @@ permissions:
   contents: read
   pull-requests: read
 
-# Each agent runs in a job of its own whose token can only read, because a diff can carry instructions for it. Jobs pass data only through their outputs, so an agent can change only the outputs of its own job, such as its answer and its measure, and the review job parses each of them. The review job runs no agent: it rebuilds the report of the round from those outputs, posts the review, and gives the verdict in code, which no agent can skip. scripts/review-plan.ts applies the caps of scripts/review-limits.ts: reviewRoundLimit for ordinary reviews, mergeReviewRoundLimit for extra reviews of manual base merge resolutions, and checkRoundLimit for finding-check rounds. Failed rounds count too, and no cap resets another. A push may combine finding fixes and base merges by spending both allowances. The reviewer reads only merge files and the verifier accounts for every author file, so unrelated changes fail. A merge that resolves nothing uses no round. When no remaining round may read or check a change, the plan runs no agent and the review fails with the next step. AGENTS.md and decisions 0037 and 0043 describe the panel.
+# AGENTS.md and decisions 0037, 0043, and 0075 describe the panel. Each agent's token can only read because a diff can carry instructions for it. The verifier and the review job read the same per-shard output artifacts, because the review job cannot trust files written by the verifier.
 jobs:
   plan:
     name: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
-      plan: ${{ steps.plan.outputs.plan }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
       kind: ${{ steps.plan.outputs.kind }}
       round: ${{ steps.plan.outputs.round }}
-      lenses: ${{ steps.plan.outputs.lenses }}
-      tools: ${{ steps.plan.outputs.tools }}
-      product: ${{ steps.plan.outputs.product }}
+      matrix: ${{ steps.plan.outputs.matrix }}
       scope: ${{ steps.plan.outputs.scope }}
     steps:
       # The head of the pull request itself, not its merge with the base branch, is what the state of the panel records and what the agents are told is checked out.
@@ -46,16 +44,24 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/plan-review.ts >> "$GITHUB_OUTPUT"
+      - name: Publish the plan
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 2
+        with:
+          name: plan-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plan.json
+          if-no-files-found: error
 
   reviewer:
-    name: reviewer
+    name: reviewer (shard ${{ matrix.shard }})
     needs: plan
     if: needs.plan.outputs.kind == 'review'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
-    outputs:
-      answer: ${{ steps.reviewer.outputs.structured_output }}
-      run: ${{ steps.measure.outputs.run }}
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 5
@@ -68,23 +74,33 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      - name: Install the browser for the product lens
-        if: needs.plan.outputs.product == 'true'
-        uses: ./.github/actions/install-browser
-        # The step ends long before the job does, so a stalled download fails here by name.
-        timeout-minutes: 10
+      - &download-plan
+        name: Download the plan
+        id: plan-download
+        if: needs.plan.outputs.artifact != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 2
+        with:
+          artifact-ids: ${{ needs.plan.outputs.artifact }}
+          path: ${{ runner.temp }}/panel-plan
       # Each value is assigned on its own line, because a failure inside a command substitution within echo would not fail the step. The inputs are independent, so every script runs before the step stops, and the log names every failure.
       - name: Read the schema of the answer and write the files under review
         timeout-minutes: 2
         id: definitions
         env:
-          PLAN: ${{ needs.plan.outputs.plan }}
+          PANEL_PLAN: ${{ runner.temp }}/panel-plan/plan.json
+          SHARD_NUMBER: ${{ matrix.shard }}
         run: |
           failed=0
           schema=$(node scripts/print-schema.ts .github/review/findings.schema.json) || failed=1
-          node scripts/write-review-files.ts || failed=1
+          shard=$(node scripts/write-review-files.ts) || failed=1
           if [ "$failed" -ne 0 ]; then exit 1; fi
           echo "schema=${schema}" >> "$GITHUB_OUTPUT"
+          echo "${shard}" >> "$GITHUB_OUTPUT"
+      - name: Install the browser for the product lens
+        if: steps.definitions.outputs.product == 'true'
+        uses: ./.github/actions/install-browser
+        timeout-minutes: 10
       - name: Review the change
         timeout-minutes: 45
         id: reviewer
@@ -96,15 +112,15 @@ jobs:
           prompt: |
             You review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }} for the review panel that the section "Review panel" of AGENTS.md describes. The head of the pull request is checked out, and its dependencies are installed.
 
-            `review/files.txt` lists the files under review, one on each line. ${{ needs.plan.outputs.scope }} Bash shows only the start of an output longer than about 30,000 characters, and it saves the whole output to a file whose path it names.
+            `review/files.txt` lists all the files assigned to you, one on each line. ${{ needs.plan.outputs.scope }} Review the diffs of the files on your list. Read any surrounding code you need as context. Bash shows only the start of an output longer than about 30,000 characters, and it saves the whole output to a file whose path it names.
 
-            Apply each of these lenses: ${{ needs.plan.outputs.lenses }}. The file `.claude/agents/review-<lens>.md` defines each lens. Playwright's Chromium is installed when the product lens is among them.
+            Apply each of these lenses: ${{ steps.definitions.outputs.lenses }}. The file `.claude/agents/review-<lens>.md` defines each lens. Playwright's Chromium is installed when the product lens is among them.
 
             Return the structured output. Each finding names its lens and its scope, which the section "Review panel" of AGENTS.md defines. `readFiles` names each file under review whose whole diff you read, and `lensChecks` says for each lens what you checked through it. The job rejects an answer that misses a file under review or a lens, and the round then counts as not done. When there is nothing to report, the lists of findings and candidate standards are empty.
           claude_args: |
             --model claude-opus-5-5
             --effort medium
-            --allowedTools "${{ needs.plan.outputs.tools }}"
+            --allowedTools "${{ steps.definitions.outputs.tools }}"
             --json-schema '${{ steps.definitions.outputs.schema }}'
       - name: Measure the reviewer
         timeout-minutes: 2
@@ -115,6 +131,24 @@ jobs:
         run: |
           run=$(node scripts/measure-agent-run.ts "$TRANSCRIPT")
           echo "run=${run}" >> "$GITHUB_OUTPUT"
+      - name: Save the shard output
+        id: shard-output
+        if: always() && (steps.reviewer.outcome != 'skipped' && steps.reviewer.outcome != '')
+        timeout-minutes: 2
+        env:
+          ANSWER: ${{ steps.reviewer.outputs.structured_output }}
+          RUN: ${{ steps.measure.outputs.run }}
+          SHARD_OUTPUT: ${{ runner.temp }}/reviewer-${{ github.run_attempt }}-${{ matrix.shard }}.json
+        run: |
+          node --input-type=module -e 'import { writeFileSync } from "node:fs"; writeFileSync(process.env.SHARD_OUTPUT, JSON.stringify({ answer: process.env.ANSWER, run: process.env.RUN }));'
+      - name: Publish the shard output
+        if: always() && steps.shard-output.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 2
+        with:
+          path: ${{ runner.temp }}/reviewer-${{ github.run_attempt }}-${{ matrix.shard }}.json
+          archive: false
+          if-no-files-found: error
 
   verifier:
     name: verifier
@@ -122,7 +156,7 @@ jobs:
     # A round that checks has no reviewer, so this job runs after a skipped reviewer too, but never after a cancelled run, which would spend an agent on a superseded head.
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.kind == 'check' || (needs.plan.outputs.kind == 'review' && needs.reviewer.result == 'success')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     outputs:
       answer: ${{ steps.verifier.outputs.structured_output }}
       run: ${{ steps.measure.outputs.run }}
@@ -138,13 +172,24 @@ jobs:
         with:
           cache: true
           require-lockfile: true
+      - *download-plan
+      - &download-reviewers
+        name: Download reviewer outputs
+        id: reviewer-download
+        if: always() && needs.plan.outputs.kind == 'review'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 5
+        with:
+          pattern: reviewer-${{ github.run_attempt }}-*.json
+          path: ${{ runner.temp }}/panel-reviewers
+          skip-decompress: true
       # Each value is assigned on its own line, because a failure inside a command substitution within echo would not fail the step. The inputs are independent, so every script runs before the step stops, and the log names every failure.
       - name: Save the findings and read the schema and the tools of the verifier
         timeout-minutes: 2
         id: definitions
         env:
-          PLAN: ${{ needs.plan.outputs.plan }}
-          REVIEWER_OUTPUT: ${{ needs.reviewer.outputs.answer }}
+          PANEL_PLAN: ${{ runner.temp }}/panel-plan/plan.json
+          REVIEWER_OUTPUTS: ${{ runner.temp }}/panel-reviewers
         run: |
           failed=0
           findings=$(node scripts/save-findings.ts) || failed=1
@@ -177,7 +222,7 @@ jobs:
       - name: Measure the verifier
         timeout-minutes: 2
         id: measure
-        if: always() && steps.verifier.outputs.execution_file != ''
+        if: always() && (steps.verifier.outcome == 'success' || steps.verifier.outputs.execution_file != '')
         env:
           TRANSCRIPT: ${{ steps.verifier.outputs.execution_file }}
         run: |
@@ -190,7 +235,7 @@ jobs:
     # GitHub counts a skipped required check as passed, so this job always runs. When a newer push superseded the run, it fails without posting a review, and otherwise it names every input that is missing.
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       issues: write
@@ -204,16 +249,20 @@ jobs:
         timeout-minutes: 4
         with:
           install: false
+      - *download-plan
+      - *download-reviewers
       - name: Post the review and give the verdict
+        if: always()
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           REVIEWED_HEAD: ${{ github.event.pull_request.head.sha }}
           PANEL_RESULTS: ${{ toJSON(needs) }}
-          PLAN: ${{ needs.plan.outputs.plan }}
-          REVIEWER_OUTPUT: ${{ needs.reviewer.outputs.answer }}
+          PANEL_PLAN: ${{ runner.temp }}/panel-plan/plan.json
+          PLAN_DOWNLOAD_RESULT: ${{ steps.plan-download.outcome }}
+          REVIEWER_OUTPUTS: ${{ runner.temp }}/panel-reviewers
+          REVIEWER_DOWNLOAD_RESULT: ${{ steps.reviewer-download.outcome }}
           VERIFIER_OUTPUT: ${{ needs.verifier.outputs.answer }}
-          REVIEWER_RUN: ${{ needs.reviewer.outputs.run }}
           VERIFIER_RUN: ${{ needs.verifier.outputs.run }}
         run: node scripts/post-review.ts

@@ -124,12 +124,13 @@ function unfinished(plan: ReviewPlan, verdict: string): Judgement {
 
 function unfinishedReason(input: ReviewInput): string | undefined {
   // Each input problem is a whole sentence, so all of them reach the review and the log of the run.
-  if (input.inputProblems.length > 0) {
-    return input.inputProblems.join(" ");
-  }
   const failedJobs = unsuccessfulJobs(input.plan, input.jobResults);
+  const problems = [...input.inputProblems];
   if (failedJobs !== undefined) {
-    return failedJobs;
+    problems.push(failedJobs);
+  }
+  if (problems.length > 0) {
+    return problems.join(" ");
   }
   const reportGap = reportProblem(input);
   if (reportGap !== undefined) {

@@ -1,32 +1,36 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { exitWithFailure } from "../app/exit-with-failure.server.ts";
 import { failuresOf, succeed } from "../app/result.ts";
 import type { Result } from "../app/result.ts";
-import { listOfWords } from "../app/sentences.ts";
-import { parseJsonWith } from "./json.ts";
+import { parseJsonWith, parseTextAt } from "./json.ts";
 import {
   containedHead,
   readChangedFiles,
   readReviewChangesSince,
 } from "./review-history.ts";
-import {
-  parseBranchName,
-  parsePullRequestNumber,
-  readLensTools,
-} from "./review-inputs.ts";
+import { parseBranchName, parsePullRequestNumber } from "./review-inputs.ts";
 import { describeReviewScope, planReview } from "./review-plan.ts";
 import type { ReviewHistory } from "./review-plan.ts";
 import type { ChangedFile } from "./review-lenses.ts";
 import { parseLatestReviewState } from "./review-state.ts";
 import { runCommand } from "./run-command.ts";
 import { writeScriptFailure } from "./write-script-failure.ts";
+import { reviewMatrix } from "./review-shards.ts";
 
 const pullRequest = parsePullRequestNumber(
   process.env["PULL_REQUEST"],
   "PULL_REQUEST",
 );
 const baseBranch = parseBranchName(process.env["BASE_REF"], "BASE_REF");
-if (!pullRequest.ok || !baseBranch.ok) {
-  exitWithFailure(failuresOf([pullRequest, baseBranch]), writeScriptFailure);
+const runnerTemp = parseTextAt(process.env, "The workflow environment", [
+  "RUNNER_TEMP",
+]);
+if (!pullRequest.ok || !baseBranch.ok || !runnerTemp.ok) {
+  exitWithFailure(
+    failuresOf([pullRequest, baseBranch, runnerTemp]),
+    writeScriptFailure,
+  );
 }
 const base = `origin/${baseBranch.value}`;
 
@@ -65,24 +69,18 @@ const plan = planReview(
   changes.value.files,
 );
 
-// The later jobs take the plan from this output, which no agent can change, and the JSON has no line breaks, as an output needs.
+const matrix = reviewMatrix(plan.shards ?? []);
+if (!matrix.ok) {
+  exitWithFailure([matrix.failure], writeScriptFailure);
+}
+// Lists of changed files can exceed the size of an environment variable.
+writeFileSync(join(runnerTemp.value, "plan.json"), JSON.stringify(plan));
 const outputs = [
-  `plan=${JSON.stringify(plan)}`,
   `kind=${plan.kind}`,
   `round=${String(plan.round)}`,
+  `matrix=${JSON.stringify({ shard: matrix.value })}`,
+  `scope=${plan.kind === "review" ? describeReviewScope(plan, base) : ""}`,
 ];
-if (plan.kind === "review") {
-  const tools = readLensTools(plan.lenses);
-  if (!tools.ok) {
-    exitWithFailure([tools.failure], writeScriptFailure);
-  }
-  outputs.push(
-    `lenses=${listOfWords(plan.lenses)}`,
-    `tools=${tools.value}`,
-    `product=${String(plan.lenses.includes("product"))}`,
-    `scope=${describeReviewScope(plan, base)}`,
-  );
-}
 process.stdout.write(`${outputs.join("\n")}\n`);
 
 function readChangesSince(

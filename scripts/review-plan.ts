@@ -6,20 +6,17 @@ import {
 import { succeed } from "../app/result.ts";
 import type { Result } from "../app/result.ts";
 import { isRecord } from "../app/value-shapes.ts";
-import {
-  notAnObject,
-  parseChoiceAt,
-  parseListField,
-  parseStringsAt,
-} from "./json.ts";
+import { notAnObject, parseChoiceAt, parseStringsAt } from "./json.ts";
 import { parseOptionalCommitHashAt } from "./review-inputs.ts";
 import { parseReviewCounts, parseReviewState } from "./review-state.ts";
 import type { CommitScope } from "./review-history.ts";
 import { numberFindings } from "./review-findings.ts";
 import type { ReviewerReport, RoundReport } from "./review-findings.ts";
-import { chooseLenses, parseLens } from "./review-lenses.ts";
+import { chooseLenses } from "./review-lenses.ts";
 import type { ChangedFile, Lens } from "./review-lenses.ts";
 import type { ReviewState } from "./review-state.ts";
+import { parseReviewAssignment, shardReview } from "./review-shards.ts";
+import type { ReviewShard } from "./review-shards.ts";
 
 const planKinds = ["review", "check", "pass", "unchanged", "capped"] as const;
 const capReasons = [
@@ -65,6 +62,8 @@ export interface ReviewPlan {
   lenses: Lens[];
   /** The paths of the files under review, each of which the reviewer must name as read. Empty unless the plan is a review. */
   files: string[];
+  /** Undefined only in a plan from the workflow before decision 0075. */
+  shards: ReviewShard[] | undefined;
   /** Author files whose changes must only fix open findings after the ordinary cap. */
   fixFiles: string[];
   previous: ReviewState;
@@ -81,6 +80,7 @@ export function planReview(
     since,
     lenses: [],
     files: [],
+    shards: [],
     fixFiles: [],
     previous,
     mergeRounds: previous.mergeRounds,
@@ -107,6 +107,7 @@ export function planReview(
       mergeRounds: previous.mergeRounds + (extraMergeReview ? 1 : 0),
       lenses: chooseLenses(files),
       files: files.map(({ path }) => path),
+      shards: shardReview(files),
     };
   }
   return planAfterReviewCap(plan, history, files);
@@ -162,6 +163,7 @@ function planCombinedAllowances(
     checkRounds: previous.checkRounds + (needsCheck ? 1 : 0),
     files: history.mergeFiles.map(({ path }) => path),
     lenses: needsMerge ? chooseLenses(history.mergeFiles) : [],
+    shards: shardReview(history.mergeFiles),
     fixFiles: history.authorFiles.map(({ path }) => path),
   };
 }
@@ -196,11 +198,11 @@ export function describeReviewScope(plan: ReviewPlan, base: string): string {
   const { since } = plan;
   const wholeDiff = `\`git diff ${base}...HEAD -- <path>\``;
   if (since !== undefined && plan.mergeRounds > plan.previous.mergeRounds) {
-    return `They hold manual base merge resolutions since ${since}. Read only their remerge diffs with \`git log --first-parent --merges --diff-merges=remerge -p ${since}..HEAD -- <path>\`.`;
+    return `The listed files have manual base merge resolutions since ${since}. Read only their remerge diffs with \`git log --first-parent --merges --diff-merges=remerge -p ${since}..HEAD -- <path>\`.`;
   }
   return since === undefined
-    ? `They hold the whole change, and ${wholeDiff} shows what changed in one of them.`
-    : `They hold what changed since ${since}, the head that the panel last reviewed, because earlier rounds reviewed the rest of the change. \`git diff ${since} HEAD -- <path>\` shows what changed in one of them since then, and ${wholeDiff} shows its whole change.`;
+    ? `Read the whole diff of each listed file with ${wholeDiff}.`
+    : `Review changes to the listed files since ${since}, the head that the panel last reviewed. \`git diff ${since} HEAD -- <path>\` shows what changed in one file since then, and ${wholeDiff} shows its whole change.`;
 }
 
 /** Whether the plan spends an allowance through an agent. */
@@ -231,21 +233,12 @@ export function parseReviewPlan(
   if (!since.ok) {
     return since;
   }
-  const chosenLenses = parseListField(value, source, {
-    field: "lenses",
-    itemName: "lens",
-    parseItem: parseLens,
-  });
-  if (!chosenLenses.ok) {
-    return chosenLenses;
-  }
-  const files = parseStringsAt(value, source, {
-    keys: ["files"],
-    mayBeEmpty: true,
-  });
-  if (!files.ok) {
-    return files;
-  }
+  const assignment = parseReviewAssignment(
+    value,
+    source,
+    kind.value === "review",
+  );
+  if (!assignment.ok) return assignment;
   const fixFiles =
     value["fixFiles"] === undefined && lacksPreviousCount(value, "checkRounds")
       ? succeed([])
@@ -261,8 +254,7 @@ export function parseReviewPlan(
     kind: kind.value,
     ...limits.value,
     since: since.value,
-    lenses: chosenLenses.value,
-    files: files.value,
+    ...assignment.value,
     fixFiles: fixFiles.value,
     previous: previous.value,
   });
