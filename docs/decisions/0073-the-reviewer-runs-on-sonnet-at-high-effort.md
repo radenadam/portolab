@@ -7,7 +7,7 @@
 
 Decision 0017 runs the reviewer and the verifier on Claude Opus, and the workflow set no effort for either, so each ran at the default effort of the model. The maintainer chose to try Claude Sonnet 5.5 at high effort for the reviewer, because most of its work is to check a change against written standards, and to run the verifier on Opus at medium effort.
 
-Decision 0017 rejected Sonnet after #65 and #66, where an older Sonnet answered after 9 to 21 seconds, saw only the start of each long diff, and never opened the lens definitions. Two things differ now. The reviewer must name each file under review that it read and say what it checked through each lens, and the round fails when one is missing, so an empty review no longer passes. The model is a newer one, and it runs at high effort.
+Decision 0017 rejected Sonnet after #65 and #66, where Sonnet 5.5 at its default effort answered after 9 to 21 seconds, saw only the start of each long diff, and never opened the lens definitions. Two things differ now. The reviewer must name each file under review that it read and say what it checked through each lens, and the round fails when one is missing, so an empty review no longer passes. It also runs at high effort.
 
 ## Decision
 
