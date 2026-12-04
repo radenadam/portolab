@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, Link, redirect } from "react-router";
 import type { RouterContextProvider } from "react-router";
@@ -68,7 +69,7 @@ export async function action({
   request,
   url,
 }: Route.ActionArgs): Promise<ReturnType<typeof data<AccountAnswer>>> {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const user = requireUser(context, url);
   const form = await request.formData();
   if (form.has("nim")) return changeNim(context, url, { user, form, now });

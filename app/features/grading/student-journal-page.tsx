@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data } from "react-router";
 import { ActivityView } from "~/features/trading/activity-view";
@@ -11,7 +12,7 @@ import { TaughtStudentPage, taughtStudentMeta } from "./taught-student-page";
 export const meta = taughtStudentMeta("journal");
 
 export function loader({ context, request, params, url }: Route.LoaderArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const { student, returnPath, portfolio } = readTaughtPortfolio(context, {
     request,
     url,

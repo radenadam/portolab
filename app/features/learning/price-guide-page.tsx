@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { pageTitle } from "~/page-title";
 import { readLearningTrade } from "~/features/trading/read-learning-trade.server";
@@ -16,7 +17,7 @@ export function loader({ context, url, params, request }: Route.LoaderArgs) {
       request,
       url,
       classId: params.classId,
-      now: new Date(),
+      now: context.get(requestMomentContext),
     }),
     returnTo: readLearningReturnPath(url.searchParams.get("returnTo"), url),
   };

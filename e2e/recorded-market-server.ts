@@ -42,7 +42,7 @@ import { chosenPassword } from "./accounts.ts";
 import { createClassStudent } from "./create-class-student.ts";
 
 /** The shared server's market must stay unchanged while a test replays recorded quotes or a past market date. */
-export async function recordedMarketServer(marketNow?: Date) {
+export async function recordedMarketServer(recordedAt?: Date) {
   const root = join(import.meta.dirname, "..");
   const database = openDatabase(":memory:", join(root, migrationsFolderName));
   try {
@@ -163,7 +163,7 @@ export async function recordedMarketServer(marketNow?: Date) {
     const build = (await import(
       pathToFileURL(join(root, "build/server/index.js")).href
     )) as {
-      createApp: (services: unknown, marketNow?: Date) => RequestHandler;
+      createApp: (services: unknown, recordedAt: Date) => RequestHandler;
       createRequestServices: (
         database: Database,
         priceSource: PriceSource,
@@ -191,7 +191,7 @@ export async function recordedMarketServer(marketNow?: Date) {
           },
           () => undefined,
         ),
-        marketNow,
+        recordedAt ?? measuredAt,
       ),
     );
     const listener = app.listen(0, "127.0.0.1");

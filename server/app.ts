@@ -25,9 +25,13 @@ import {
 } from "~/features/classes/join-limiters.server";
 import type { JoinLimiters } from "~/features/classes/join-limiters.server";
 import { fixturePriceSource } from "~/features/market-data/fixture-price-source.server";
-import { startPriceJob } from "~/features/market-data/price-job.server";
+import {
+  runQuoteUpdate,
+  startPriceJob,
+} from "~/features/market-data/price-job.server";
+import { priceRequestSignal } from "~/features/market-data/price-request-pacing.server";
 import { priceSourceContext } from "~/features/market-data/price-source-context.server";
-import { marketMomentContext } from "~/features/market-data/market-moment-context.server";
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { PriceSource } from "~/features/market-data/price-source.server";
 import {
   trackedInstruments,
@@ -92,41 +96,59 @@ export interface Services {
   stop: () => void;
 }
 
-/** Opens the database, starts the price job, which checks the open orders after each update of quotes and warns about a trading day of the coming weeks that lacks a record that orders or purchases need, and the sweep of ended sessions, and creates the limits on passwords and on joining classes, with the settings that the server read at startup. */
-export function startServices(settings: ServiceSettings): Services {
+/** Opens the database and prepares request services. The live server starts the price job, including checks of open orders and warnings about missing market rules, and sweeps expired sessions. A recording has stored closes and needs only the initial quote update. */
+export async function startServices(
+  settings: ServiceSettings,
+  recordedAt?: Date,
+): Promise<Services> {
   const database = openDatabase(
     settings.databasePath,
     settings.migrationsFolder,
   );
   const priceSource = priceSources[settings.priceSource]();
-  const stopPriceJob = startPriceJob(
-    {
-      database,
-      priceSource,
-      instruments: trackedInstruments,
-      // The date comes from the day the server starts, which is earlier than the measures need on every later day.
-      historyStartDate: earliestCloseDate(
-        defaultEstimationSettings,
-        wibDateOf(new Date()),
-      ),
-    },
-    (now) => {
-      checkAllOpenOrders(database, now);
-    },
-    missingOrderDataWarnings,
-  );
-  const stopSessionSweep = startSessionSweep(database);
-  return {
-    ...createRequestServices(database, priceSource, () => {
-      stopPriceJob();
-      stopSessionSweep();
-      closeDatabase(database);
-    }),
-    companyLogos: readCompanyLogoFiles(settings.companyLogosPath),
+  const priceSettings = {
+    database,
+    priceSource,
+    instruments: trackedInstruments,
+    // The date comes from the day the server starts, which is earlier than the measures need on every later day.
+    historyStartDate: earliestCloseDate(
+      defaultEstimationSettings,
+      wibDateOf(recordedAt ?? new Date()),
+    ),
   };
+  const stopJobs: (() => void)[] = [];
+  const stop = () => {
+    for (const stopJob of stopJobs) stopJob();
+    closeDatabase(database);
+  };
+  try {
+    const companyLogos = readCompanyLogoFiles(settings.companyLogosPath);
+    if (recordedAt === undefined) {
+      stopJobs.push(
+        startPriceJob(
+          priceSettings,
+          (now) => {
+            checkAllOpenOrders(database, now);
+          },
+          missingOrderDataWarnings,
+        ),
+      );
+      stopJobs.push(startSessionSweep(database));
+    } else {
+      // The database already holds the recorded closes. A scheduled job would change the state shared by browser tests.
+      await runQuoteUpdate(priceSettings, recordedAt, priceRequestSignal());
+    }
+    return {
+      ...createRequestServices(database, priceSource, stop),
+      companyLogos,
+    };
+  } catch (error) {
+    stop();
+    throw error;
+  }
 }
 
-/** @internal startServices reaches this setup only with jobs on the real clock, so browser tests need access without those schedules. */
+/** @internal The isolated market server already has its database and quotes, so it needs access without opening the database or running a price update. */
 export function createRequestServices(
   database: Database,
   priceSource: PriceSource,
@@ -142,10 +164,10 @@ export function createRequestServices(
   };
 }
 
-/** A recorded market moment lets browser fixtures replay dated lists without replacing other request clocks. */
+/** Browser tests pass the moment their recorded data describes. */
 export function createApp(
   services: Services,
-  marketNow?: Date,
+  recordedAt?: Date,
 ): RequestHandler {
   const app = Router();
   app.get(companyLogoPath(":code"), (request, response) => {
@@ -173,7 +195,7 @@ export function createApp(
         context.set(companyLogoFilesContext, services.companyLogos);
         context.set(databaseContext, services.database);
         context.set(priceSourceContext, services.priceSource);
-        context.set(marketMomentContext, marketNow ?? null);
+        context.set(requestMomentContext, recordedAt ?? new Date());
         context.set(passwordLimitersContext, services.passwordLimiters);
         context.set(joinLimitersContext, services.joinLimiters);
         context.set(clientAddressContext, clientAddress(request));

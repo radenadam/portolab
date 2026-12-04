@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { Icon } from "~/icon";
 import { NumberText } from "~/number-text";
 import { formatRupiah } from "~/formatting";
@@ -15,7 +16,7 @@ import { TaughtStudentPage, taughtStudentMeta } from "./taught-student-page";
 export const meta = taughtStudentMeta("portfolio");
 
 export function loader({ context, request, params, url }: Route.LoaderArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const taught = readTaughtPortfolio(context, { request, url, params, now });
   const common = { student: taught.student, returnPath: taught.returnPath };
   if (

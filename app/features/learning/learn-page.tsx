@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data } from "react-router";
 import { databaseContext } from "~/database/database.server";
@@ -15,7 +16,7 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export function loader({ context, params, url }: Route.LoaderArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const { classId, content } = readLearningPage(context, url, params.classId);
   const reader = requireUser(context, url);
   const readerClass = listReaderClasses(

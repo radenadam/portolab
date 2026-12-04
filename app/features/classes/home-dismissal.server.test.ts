@@ -22,6 +22,8 @@ import {
 import { homeSinceOrders } from "~/features/trading/home-since-orders";
 import { limitForTest } from "~/features/trading/orders-for-test";
 import { rupiah } from "~/units/rupiah";
+import { minuteMilliseconds } from "~/time-units";
+import { requestMomentContext } from "~/request-moment-context.server";
 
 test("closes only the loaded summary, keeps intervening fills and expiries, and never moves a membership cutoff backward", async () => {
   const database = openDatabaseForTest();
@@ -74,14 +76,15 @@ test("closes only the loaded summary, keeps intervening fills and expiries, and 
   });
   const outcomes = [oldFill, newFill, expiry];
   expect(homeSinceOrders(outcomes, undefined, shownAt)).toEqual([oldFill]);
-  expect(new Date() > expiry.expiresAt).toBe(true);
+  const closedAt = new Date(expiry.expiresAt.getTime() + minuteMilliseconds);
+  context.set(requestMomentContext, closedAt);
   await expect(action(sent())).rejects.toMatchObject({ status: 302 });
   expect(readHomeDismissedAt(database, joined.membershipId)).toEqual(shownAt);
   expect(
     homeSinceOrders(
       outcomes,
       readHomeDismissedAt(database, joined.membershipId),
-      new Date(),
+      closedAt,
     ),
   ).toEqual([expiry, newFill]);
   expect(readHomeDismissedAt(database, second.membershipId)).toBeUndefined();
@@ -92,13 +95,15 @@ test("closes only the loaded summary, keeps intervening fills and expiries, and 
     newerSnapshot,
   );
   for (const userId of [undefined, lecturerId, otherStudentId]) {
+    const reader = readerContextForTest(
+      database,
+      userId === undefined ? undefined : { userId, now: closedAt },
+    );
+    reader.set(requestMomentContext, closedAt);
     await expect(
       action({
         ...sent(),
-        context: readerContextForTest(
-          database,
-          userId === undefined ? undefined : { userId, now: shownAt },
-        ),
+        context: reader,
       }),
     ).rejects.toMatchObject(
       userId === undefined ? { status: 302 } : { init: { status: 404 } },

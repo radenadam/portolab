@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, Form, Link, redirect } from "react-router";
 import { clientAddressContext } from "~/client-address.server";
@@ -38,7 +39,7 @@ export function loader({ context, request, url }: Route.LoaderArgs): {
 }
 
 export async function action({ context, request }: Route.ActionArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const form = await request.formData();
   const username = parseFilledText(
     form.get("username"),
