@@ -14,6 +14,11 @@ import { classDiscussion } from "./class-discussion";
 import { classSummary } from "./class-summary";
 import { classFlags } from "./class-flags";
 import { ClassTeachingCards } from "./class-teaching-cards";
+import { classMapPath } from "./class-path";
+import { pathReturningTo } from "~/features/accounts/path-returning-to";
+import { studentJournalPath } from "~/features/grading/grading-paths";
+import { orderEntryId } from "~/features/trading/order-entry-id";
+import type { OrderId } from "~/features/trading/trading.schema";
 
 const texts: Record<Locale, { empty: readonly string[] }> = {
   id: {
@@ -98,3 +103,39 @@ for (const locale of locales) {
     expect(markup).not.toContain('data-number="">1000000</span>');
   });
 }
+
+test("links a reason to the row of its order in the journal of its student and back to the reasons on the map of the chosen axis", async () => {
+  switchLocaleForTest("en");
+  const { overview, taughtClass } = await classOverviewForTest();
+  const member = overview.students[0];
+  if (member === undefined) throw new Error("The class fixture has a student.");
+  const orderId = 7 as OrderId;
+  for (const axis of ["beta", "deviation"] as const) {
+    const markup = renderToStaticMarkup(
+      <MemoryRouter>
+        <ClassTeachingCards
+          overview={{
+            ...overview,
+            reasons: [
+              {
+                key: "7",
+                name: member.name,
+                heading: "Bought 1 lot of BBCA",
+                reason: "A reason",
+                studentId: member.id,
+                orderId,
+              },
+            ],
+          }}
+          classId={taughtClass.id}
+          axis={axis}
+        />
+      </MemoryRouter>,
+    );
+    const href = `${pathReturningTo(
+      studentJournalPath(taughtClass.id, member.id),
+      `${classMapPath(taughtClass.id, axis)}#class-reasons`,
+    )}#${orderEntryId(orderId)}`;
+    expect(markup).toContain(`href="${href.replaceAll("&", "&amp;")}"`);
+  }
+});

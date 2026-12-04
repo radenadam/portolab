@@ -5,6 +5,7 @@ import type { ClassId } from "~/features/classes/classes.schema";
 import { useIsInBrowser } from "~/use-is-in-browser";
 import { HomePortfolio } from "./home-portfolio";
 import { HomeSinceCard } from "./home-since-card";
+import type { HomeSummaryFailure } from "./home-summary-time";
 import { HomeWelcome } from "./home-welcome";
 import { HomeOnboarding } from "./home-onboarding";
 import { homeOnboardingPath } from "./home-onboarding-path";
@@ -23,7 +24,7 @@ export function StudentHome({
   classId: ClassId;
   firstName: string;
   onboarding: OnboardingStep | undefined;
-  failure?: string | undefined;
+  failure?: HomeSummaryFailure | undefined;
 }): ReactNode {
   const inBrowser = useIsInBrowser();
   const location = useLocation();

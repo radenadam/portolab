@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import { expectNumbersOnOneLine } from "./expect-numbers-on-one-line.ts";
 import {
   homeSummaryTimeField,
   homeSummaryTimeMaximumLength,
@@ -128,13 +129,7 @@ for (const locale of locales) {
     await expect(card.getByRole("listitem")).toHaveCount(1);
     await expectAccessibleScreen(student);
     expect(await layoutProblems(student)).toEqual([]);
-    const numberLines = await card
-      .locator("[data-number]")
-      .evaluateAll((numbers) =>
-        numbers.map((number) => number.getClientRects().length),
-      );
-    expect(numberLines.length).toBeGreaterThan(0);
-    expect(numberLines.every((count) => count === 1)).toBe(true);
+    await expectNumbersOnOneLine(card.locator("[data-number]:visible"));
     await student.context().close();
   });
   test(`keeps the closed home summary across devices before and after JavaScript loads in ${languageNames[locale]}`, async ({
@@ -179,7 +174,9 @@ for (const locale of locales) {
         }, value);
       await card.getByRole("button", { name: text.close, exact: true }).click();
       const alert = card.getByRole("alert");
-      await expect(alert).toContainText(JSON.stringify(value));
+      await expect(alert.locator("[data-text-value]")).toHaveText(
+        JSON.stringify(value),
+      );
       await expect(alert).toContainText(text.title);
       await expectAccessibleScreen(student);
       expect(await layoutProblems(student)).toEqual([]);

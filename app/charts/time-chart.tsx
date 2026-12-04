@@ -5,7 +5,11 @@ import type { CumulativeReturn } from "~/units/cumulative-return";
 import { ChangeText } from "~/change-text";
 import legendStyles from "~/chart-legend.module.css";
 import tableStyles from "~/data-table.module.css";
-import { formatMarketClock, formatSignedPercent } from "~/formatting";
+import {
+  formatCalendarDate,
+  formatMarketClock,
+  formatSignedPercent,
+} from "~/formatting";
 import { TimePointLabel } from "./time-point-label";
 import { LineKey } from "./line-key";
 import { layoutTimeChart } from "./time-chart-layout";
@@ -67,7 +71,7 @@ export function TimeChart<Point extends { date: string; measuredAt?: Date }>({
       tableLabel={tableLabel}
       annotations={annotations}
       columnWidths={[
-        "var(--width-close-column)",
+        "var(--time-chart-date-width, var(--width-close-column))",
         ...lines.slice(0, -1).map(() => "var(--width-return-column)"),
       ]}
       legendNote={legendNote}
@@ -168,7 +172,20 @@ export function TimeSeriesChart<
         {points.map((point) => (
           <tr key={point.measuredAt?.toISOString() ?? point.date}>
             <th scope="row">
-              <TimePointLabel point={point} />
+              {columnWidths !== undefined && point.measuredAt !== undefined ? (
+                <>
+                  <span className={styles["pointDate"]}>
+                    <NumberText>
+                      {formatCalendarDate(point.date, "medium")}
+                    </NumberText>
+                  </span>
+                  <span className={styles["pointMoment"]}>
+                    <TimePointLabel point={point} />
+                  </span>
+                </>
+              ) : (
+                <TimePointLabel point={point} />
+              )}
             </th>
             {lines.map((line) => (
               <td key={line.name} className={tableStyles["number"]}>
@@ -211,7 +228,13 @@ export function TimeSeriesChart<
           {table}
         </details>
       ) : (
-        <Popover id={tablePopover} label={tableLabel} placement="belowEnd">
+        <Popover
+          kind="card"
+          id={tablePopover}
+          label={tableLabel}
+          placement="belowEnd"
+          tabStop
+        >
           <div className={styles["tableCard"]}>
             <h2>
               <NumberText>{tableLabel}</NumberText>

@@ -12,7 +12,11 @@ import { bbcaHolding } from "./bbca-holding.ts";
 import type { BrowserProjectName } from "./browser-projects.ts";
 import { chooseLanguage } from "./choose-language.ts";
 import { readTestClass } from "./create-test-class.ts";
-import { layoutProblems } from "./expect-layout.ts";
+import {
+  layoutProblems,
+  openedPartProblems,
+  openingFocusProblems,
+} from "./expect-layout.ts";
 import type { LayoutRule } from "./expect-layout.ts";
 import { newDevice } from "./new-device.ts";
 import { storeTestHolding } from "./store-test-holding.ts";
@@ -22,6 +26,7 @@ import {
   widestDigitClassNames,
 } from "./widest-class-names.ts";
 import { lessonSessionsForTest } from "./lesson-sessions-for-test.ts";
+import { mapLabelProblems } from "./expect-map-labels-clear.ts";
 
 /** Who opens a page: a visitor who is not signed in, the lecturer of the class, its student, or a lecturer who has not finished the account yet. */
 type Reader = "visitor" | "lecturer" | "student" | "newLecturer";
@@ -39,7 +44,6 @@ interface RoutePage {
   path: (walked: WalkedClass) => string;
   /** A form or a page of prose must mark its centered reading column, so omitting the mark cannot skip that rule. */
   reading?: boolean;
-  tableOpen?: boolean;
   /** The rules of the layout that a page of Tenang breaks until the piece of issue #127 that rebuilds it removes them here. The comment of the entry names that piece. */
   brokenUntilRebuilt?: readonly LayoutRule[];
 }
@@ -100,11 +104,7 @@ const routePages: Record<string, readonly RoutePage[]> = {
     { reader: "student", path: () => "/classes", reading: true },
   ],
   "features/classes/class-page.tsx": [
-    {
-      reader: "lecturer",
-      path: ({ classPath }) => `${classPath}?reveal=data`,
-      tableOpen: true,
-    },
+    { reader: "lecturer", path: ({ classPath }) => classPath },
     { reader: "student", path: ({ classPath }) => classPath },
   ],
   "features/classes/calendar-page.tsx": [
@@ -128,11 +128,6 @@ const routePages: Record<string, readonly RoutePage[]> = {
       reader: "lecturer",
       path: ({ classPath }) => `${classPath}/demonstration/activity`,
     },
-    {
-      reader: "lecturer",
-      path: ({ classPath }) =>
-        `${classPath}/demonstration/activity?view=journal`,
-    },
   ],
   "features/measures/demonstration-analysis-page.tsx": [
     {
@@ -142,10 +137,6 @@ const routePages: Record<string, readonly RoutePage[]> = {
   ],
   "features/trading/activity-page.tsx": [
     { reader: "student", path: ({ classPath }) => `${classPath}/activity` },
-    {
-      reader: "student",
-      path: ({ classPath }) => `${classPath}/activity?view=journal`,
-    },
   ],
   "features/measures/measures-page.tsx": [
     {
@@ -182,10 +173,6 @@ const routePages: Record<string, readonly RoutePage[]> = {
   ],
   "features/grading/student-journal-page.tsx": [
     { reader: "lecturer", path: ({ studentPath }) => `${studentPath}/journal` },
-    {
-      reader: "lecturer",
-      path: ({ studentPath }) => `${studentPath}/journal?view=orders`,
-    },
   ],
   "features/classes/reset-password-page.tsx": [
     {
@@ -220,12 +207,12 @@ const routePages: Record<string, readonly RoutePage[]> = {
 
 // The phone project walks the widths of phones and the desktop project the widths of tablets, laptops, and screens, up to a screen of 2560 pixels. Decision 0028 sets the widths at which the layout changes, and these lie on both sides of each.
 const widthsOfProject: Record<BrowserProjectName, readonly number[]> = {
-  phone: [360, 390],
-  desktop: [768, 1024, 1280, 1440, 1920, 2560],
+  phone: [360, 390, 412],
+  desktop: [768, 1024, 1184, 1280, 1440, 1920, 2560],
 };
 
 // The widths used for visual review walk both languages, because their text differs in length.
-const widthsInEveryLanguage = [360, 1440, 1920];
+const widthsInEveryLanguage = [360, 412, 768, 1184, 1440, 1920];
 
 // The walk opens every page of the app in each language of its width, which takes several times as long as a test of one flow.
 const walkTimeoutMilliseconds = 180_000;
@@ -275,17 +262,16 @@ async function walkedReaders(
   ).toBeVisible();
   await page.goto(classPath);
   const { joinPath } = await readTestClass(page);
-  const resetAddress = await page
-    .locator('main a[href*="/password"]')
+  await page.goto(`${classPath}/students`);
+  const studentAddress = await page
+    .locator("main tbody tr")
     .first()
+    .getByRole("link")
     .getAttribute("href");
-  if (resetAddress === null) {
-    throw new Error("The page of the class links to no reset of a password.");
+  if (studentAddress === null) {
+    throw new Error("Mahasiswa links to no page of a student.");
   }
-  const studentPath = new URL(resetAddress, page.url()).pathname.replace(
-    /\/password$/,
-    "",
-  );
+  const studentPath = new URL(studentAddress, page.url()).pathname;
   const visitor = await newDevice(browser, baseLocale);
   const newLecturer = await newDevice(browser, baseLocale);
   const username = uniqueUsername("dosen");
@@ -313,10 +299,28 @@ async function inspectScreen(
   },
   testInfo: TestInfo,
 ): Promise<string[]> {
-  const problems: string[] = [];
+  const problems = (await openingFocusProblems(page)).map(
+    ({ text }) => `${screen.locale} ${screen.address}: ${text}`,
+  );
+  // The parts that a reader opens hold text of their own, such as the tooltips of a chart, so the walk opens them at the widths that it walks in every language.
+  if (widthsInEveryLanguage.includes(screen.width))
+    problems.push(
+      ...(await openedPartProblems(page))
+        .filter(({ rule }) => !screen.brokenUntilRebuilt.includes(rule))
+        .map(({ text }) => `${screen.locale} ${screen.address}: ${text}`),
+    );
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const found = await layoutProblems(page);
+    for (const drawing of await page
+      .locator("svg:has([data-map-label]):visible")
+      .all())
+      problems.push(
+        ...(await mapLabelProblems(drawing)).map(
+          (problem) =>
+            `${screen.locale} ${colorScheme} ${screen.address}: ${problem}`,
+        ),
+      );
     problems.push(
       ...found
         .filter(({ rule }) => !screen.brokenUntilRebuilt.includes(rule))
@@ -365,7 +369,7 @@ for (const [project, widths] of Object.entries(widthsOfProject)) {
           }
           for (const [
             screen,
-            { reader, path, reading, tableOpen, brokenUntilRebuilt = [] },
+            { reader, path, reading, brokenUntilRebuilt = [] },
           ] of Object.values(routePages).flat().entries()) {
             const address = path(walked);
             await readers[reader].goto(address);
@@ -374,12 +378,6 @@ for (const [project, widths] of Object.entries(widthsOfProject)) {
                 readers[reader].locator('main [data-layout="reading"]'),
                 address,
               ).toHaveCount(1);
-            }
-            if (tableOpen === true) {
-              await expect(
-                readers[reader].locator("main details:has(table)").first(),
-                address,
-              ).toHaveAttribute("open", "");
             }
             problems.push(
               ...(await inspectScreen(

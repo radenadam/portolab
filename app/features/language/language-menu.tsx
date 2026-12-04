@@ -17,6 +17,7 @@ export function LanguageMenu(): ReactNode {
         {m.language_switch_label()}
       </PopoverButton>
       <Popover
+        kind="menu"
         id={languageMenuId}
         label={m.language_switch_label()}
         placement="belowEnd"

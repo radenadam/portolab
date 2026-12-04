@@ -18,11 +18,10 @@ import {
 } from "./student-filters";
 import type { ComparedStudent } from "./student-filters";
 import { StudentStandings } from "./student-standings";
-import { StudentPanel } from "./student-panel";
-import type { StudentPanelData } from "./student-panel-data.server";
 import { studentsAddress } from "./students-address";
 import type { StudentOptions } from "./students-address";
-import { StudentLink } from "./student-link";
+import chipStyles from "~/chip.module.css";
+import { ViewLink } from "~/view-link";
 import styles from "./grading.module.css";
 
 export function ClassPortfoliosView({
@@ -32,7 +31,6 @@ export function ClassPortfoliosView({
   options,
   shown,
   selected,
-  panel,
   queryFailure,
 }: {
   classId: ClassId;
@@ -41,7 +39,6 @@ export function ClassPortfoliosView({
   options: StudentOptions;
   shown: readonly ComparedStudent[];
   selected: ComparedStudent | undefined;
-  panel: StudentPanelData | undefined;
   queryFailure?: string | undefined;
 }): ReactNode {
   return (
@@ -55,7 +52,7 @@ export function ClassPortfoliosView({
               aria-label={m.grading_measure_label()}
             >
               {rankingMeasures.map((measure) => (
-                <StudentLink
+                <ViewLink
                   key={measure}
                   to={studentsAddress(classId, { ...options, measure })}
                   aria-current={
@@ -63,7 +60,7 @@ export function ClassPortfoliosView({
                   }
                 >
                   <span>{rankingLabel(measure)}</span>
-                </StudentLink>
+                </ViewLink>
               ))}
             </nav>
             <Form
@@ -115,14 +112,13 @@ export function ClassPortfoliosView({
             </Form>
             {all.length > 0 && (
               <a
-                className={[styles["button"], styles["export"]].join(" ")}
+                className={styles["export"]}
                 href={`${portfoliosWorkbookPath(classId)}?measure=${options.measure}`}
                 aria-label={m.grading_export_link()}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" />
                 </svg>
-                <span>{m.grading_export_link()}</span>
               </a>
             )}
           </div>
@@ -135,10 +131,11 @@ export function ClassPortfoliosView({
                 (filter) => filter !== "no-stocks" || options.filter === filter,
               )
               .map((filter) => (
-                <StudentLink
+                <ViewLink
                   key={filter}
                   to={studentsAddress(classId, { ...options, filter })}
                   aria-current={options.filter === filter ? "true" : undefined}
+                  className={chipStyles["filter"]}
                 >
                   <span>
                     <NumberText>{studentFilterLabel(filter)}</NumberText> ·{" "}
@@ -150,7 +147,7 @@ export function ClassPortfoliosView({
                       )}
                     </NumberText>
                   </span>
-                </StudentLink>
+                </ViewLink>
               ))}
           </nav>
           <section
@@ -202,7 +199,10 @@ export function ClassPortfoliosView({
                     })}
                   </NumberText>
                 </p>
-                <RankingHelp student={selected} measure={options.measure} />
+                <RankingHelp
+                  student={selected ?? shown[0]}
+                  measure={options.measure}
+                />
               </div>
               <p>
                 <NumberText>{m.grading_price_times_notice()}</NumberText>
@@ -211,15 +211,6 @@ export function ClassPortfoliosView({
             </div>
           </section>
         </div>
-        {selected !== undefined && panel !== undefined && (
-          <StudentPanel
-            classId={classId}
-            student={selected}
-            all={all}
-            options={options}
-            panel={panel}
-          />
-        )}
       </div>
     </div>
   );

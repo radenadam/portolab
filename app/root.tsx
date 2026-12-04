@@ -1,3 +1,5 @@
+// The theme comes first, so its statement of the order of the cascade layers precedes every other style of the page.
+import "./theme.css";
 import { requestMomentContext } from "~/request-moment-context.server";
 import "@fontsource-variable/instrument-sans/wght.css";
 import "@fontsource/dm-mono/400.css";
@@ -17,6 +19,7 @@ import { tabIconAddress } from "./app-icon";
 import { RouteErrorPage } from "./error-page";
 import { sessionMiddleware } from "./features/accounts/current-session.server";
 import { crossSiteProtection } from "./features/accounts/cross-site-protection.server";
+import { profileAvatarLook } from "./features/accounts/profile-avatar-look";
 import { ProfileMenu } from "./features/accounts/profile-menu";
 import {
   isRefusedForm,
@@ -45,7 +48,6 @@ import type { FrameProfile } from "./frame";
 import { getLocale } from "./paraglide/runtime.js";
 import { m } from "./paraglide/messages.js";
 import { paraglideMiddleware } from "./paraglide/server.js";
-import "./theme.css";
 import { useInitialTheme } from "./features/theme/initial-theme";
 import { isTooLargeForm, TooLargeFormPage } from "./too-large-form";
 
@@ -158,6 +160,7 @@ function readerParts(reader: FrameReader | undefined): {
       ),
     profile: {
       name: reader.name,
+      look: profileAvatarLook(reader.role),
       menu: <ProfileMenu name={reader.name} readerRole={reader.role} />,
     },
     tools: undefined,

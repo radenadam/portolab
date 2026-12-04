@@ -9,8 +9,10 @@ import styles from "./risk-map.module.css";
 export function MapTip({
   drawn,
   coloredValues,
+  children,
 }: {
   drawn: DrawnPoint;
+  children?: ReactNode;
   coloredValues?: boolean | undefined;
 }): ReactNode {
   return (
@@ -34,6 +36,7 @@ export function MapTip({
           </span>
         </p>
       ))}
+      {children}
     </div>
   );
 }

@@ -1,86 +1,78 @@
-.returnTarget {
-  scroll-margin-block-start: calc(var(--size-top-bar) + var(--space-4));
-}
+@layer features {
+  .list {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+  .classItem {
+    display: flex;
+    flex-direction: column;
+    border-block-end: var(--size-line) solid var(--color-line);
+  }
 
-.item,
-.classItem {
-  display: flex;
-  flex-direction: column;
-  border-block-end: var(--size-line) solid var(--color-line);
-}
+  .classItem:last-child {
+    border-block-end: 0;
+  }
 
-.item {
-  composes: returnTarget;
-  padding-block: var(--space-3);
-}
+  /* A class of the list is a row that opens the class, so it shows the light ground of a row under the pointer instead of an underline. The ground reaches a little past the text on each side, as the rows of Kelas do. */
+  .classLink {
+    composes: row-link from global;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: var(--size-touch-target);
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    overflow-wrap: anywhere;
+  }
 
-.classItem:last-child {
-  border-block-end: 0;
-}
+  .className {
+    font-weight: 600;
+  }
 
-.classItem > .link {
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  padding-block: var(--space-3);
-  color: var(--color-ink);
-  text-decoration: none;
-}
+  .link {
+    composes: standalone-link from global;
+  }
 
-.className {
-  font-weight: 600;
-}
+  .details {
+    color: var(--color-muted);
+    font-size: var(--text-small);
+  }
 
-.link {
-  composes: standalone-link from global;
-}
+  /* A code and a temporary password are read from a projector or copied by hand, so they take the font of codes, whose characters a reader tells apart. */
+  .code {
+    font-family: var(--font-code);
+    font-size: var(--text-heading);
+    overflow-wrap: anywhere;
+  }
 
-.details {
-  color: var(--color-muted);
-  font-size: var(--text-small);
-}
+  .share {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
 
-/* A code and a temporary password are read from a projector or copied by hand, so they take the font of codes, whose characters a reader tells apart. */
-.code {
-  font-family: var(--font-code);
-  font-size: var(--text-heading);
-  overflow-wrap: anywhere;
-}
+  .share dt {
+    color: var(--color-muted);
+    font-size: var(--text-small);
+  }
 
-.share {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
+  .share dd {
+    margin: 0 0 var(--space-3);
+  }
 
-.share dt {
-  color: var(--color-muted);
-  font-size: var(--text-small);
-}
+  .address {
+    overflow-wrap: anywhere;
+  }
 
-.share dd {
-  margin: 0 0 var(--space-3);
-}
-
-.address {
-  overflow-wrap: anywhere;
-}
-
-.connection {
-  display: block;
-  color: var(--color-muted);
-  font-size: var(--text-small);
-}
-
-.name {
-  overflow-wrap: anywhere;
+  .connection {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-small);
+  }
 }

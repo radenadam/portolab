@@ -36,3 +36,12 @@ export function parseAnalysisAxis(
       : m.measures_analysis_axis_error({ ...inputs, value: entered }),
   );
 }
+
+/** The axis that the search of an address chooses. A page whose address names an axis that does not exist shows the form of the axis instead of the analysis, so the analysis meets only an axis that exists or none. */
+export function readAnalysisAxisChoice(search: string): AnalysisAxis {
+  const axis = parseAnalysisAxis(
+    new URLSearchParams(search).get("axis"),
+    m.measures_analysis_axis_label(),
+  );
+  return axis.ok ? axis.value : defaultAnalysisAxis;
+}

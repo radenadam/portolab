@@ -7,7 +7,7 @@ import { useIsInBrowser } from "~/use-is-in-browser";
 import { JoinDetails } from "./join-details";
 import styles from "./join-chip.module.css";
 
-/** The address must stay available without JavaScript or the clipboard, so copying only enhances the native popover. */
+/** The address must stay available without JavaScript or the clipboard, so copying only enhances the native popover. A browser offers the clipboard only on a secure page, such as one at localhost, so a lecturer who opened Portolab at the address of the laptop on its network sees the code without the offer to copy it. */
 export function JoinChip({
   details,
 }: {
@@ -16,6 +16,7 @@ export function JoinChip({
   const popoverId = `class-join-${useId().replaceAll(/[^a-zA-Z0-9_-]/g, "")}`;
   const [notice, setNotice] = useState("");
   const isInBrowser = useIsInBrowser();
+  const canCopy = isInBrowser && "clipboard" in navigator;
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(details.joinCode);
@@ -31,17 +32,17 @@ export function JoinChip({
         popover={popoverId}
         data-join-code={details.joinCode}
         label={
-          isInBrowser
+          canCopy
             ? m.classes_join_chip_label({ code: details.joinCode })
             : m.classes_join_view_label({ code: details.joinCode })
         }
         onClick={() => {
-          void copy();
+          if (canCopy) void copy();
         }}
       >
         {m.classes_join_chip_title()}{" "}
         <b className={styles["code"]}>{details.joinCode}</b>
-        {isInBrowser && (
+        {canCopy && (
           <svg
             className={styles["copyIcon"]}
             viewBox="0 0 24 24"
@@ -54,24 +55,29 @@ export function JoinChip({
         )}
       </PopoverButton>
       <Popover
+        kind="card"
         id={popoverId}
         label={m.classes_join_chip_title()}
         placement="belowEnd"
       >
         <div className={styles["details"]} data-class-join-details>
           <JoinDetails {...details} />
-          {isInBrowser && (
-            <button
-              type="button"
-              className={styles["copy"]}
-              onClick={() => {
-                void copy();
-              }}
-            >
-              {m.classes_join_copy_label()}
-            </button>
+          {canCopy && (
+            <>
+              <button
+                type="button"
+                className={styles["copy"]}
+                onClick={() => {
+                  void copy();
+                }}
+              >
+                {m.classes_join_copy_label()}
+              </button>
+              <p role="status" className={styles["notice"]}>
+                {notice}
+              </p>
+            </>
           )}
-          <p role="status">{notice}</p>
         </div>
       </Popover>
     </>

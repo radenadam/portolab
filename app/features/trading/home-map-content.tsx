@@ -15,7 +15,7 @@ import { beta } from "~/units/beta";
 import { cumulativeReturn } from "~/units/cumulative-return";
 import { homeMapPoints } from "./home-map-points";
 import { HomeMapTable } from "./home-map-table";
-import type { HomeMapView } from "./parse-home-map-view";
+import type { HomeMapView } from "./read-home-map-view";
 import { portfolioLabel } from "./portfolio-label";
 import { PortfolioReturnChart } from "./portfolio-return-chart";
 import type { HomePortfolioData } from "./read-home-portfolio.server";
@@ -104,7 +104,8 @@ function HomeMapDrawing({
           <NumberText>
             {(textValue) =>
               homeChartFailure(
-                { ...home, view: "map" },
+                home,
+                "map",
                 readerWithTextName(reader, textValue),
               )
             }
@@ -115,7 +116,7 @@ function HomeMapDrawing({
           <div className={styles["largeMap"]}>
             <RiskMap
               {...map}
-              compact={welcome}
+              fill={welcome}
               across={{
                 style: "decimal",
                 toValue: beta,
@@ -174,7 +175,8 @@ function HomeTimePlot({
           <NumberText>
             {(textValue) =>
               homeChartFailure(
-                { ...home, view: "time" },
+                home,
+                "time",
                 readerWithTextName(reader, textValue),
               )
             }
@@ -187,10 +189,11 @@ function HomeTimePlot({
 
 function homeChartFailure(
   home: HomePortfolioData,
+  view: HomeMapView,
   reader: PortfolioReader,
 ): string {
   if (!home.report.history.ok) return missingCalendarText(reader);
-  switch (home.view) {
+  switch (view) {
     case "map":
       return textForReader(reader, {
         owner: () =>

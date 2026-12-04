@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { countedText } from "~/counted-text";
 import type { Role } from "~/features/accounts/accounts.schema";
-import { createClassPath } from "~/features/classes/class-path";
+import { calendarPath, createClassPath } from "~/features/classes/class-path";
 import { termText } from "~/features/classes/term-text";
 import { Icon } from "~/icon";
 import { m } from "~/paraglide/messages.js";
@@ -45,13 +45,14 @@ export function ClassSwitcher({
           </span>
           {current.term !== undefined && (
             <span className={styles["term"]}>
-              <NumberText>{termText(current.term, "alone")}</NumberText>
+              <NumberText>{termText(current.term)}</NumberText>
             </span>
           )}
         </span>
         <Icon name="chevronDown" className={styles["chevron"]} />
       </PopoverButton>
       <Popover
+        kind="menu"
         id={switcherId}
         label={m.navigation_class_switcher_label()}
         placement="belowStart"
@@ -71,6 +72,11 @@ export function ClassSwitcher({
           ))}
         </ul>
         <hr className={popoverStyles["separator"]} />
+        {readerRole === "lecturer" && (
+          <Link to={calendarPath(current.id)} className={popoverStyles["item"]}>
+            {m.navigation_calendar_link()}
+          </Link>
+        )}
         <Link to={nextClass.path} className={popoverStyles["item"]}>
           <NumberText>{nextClass.label()}</NumberText>
         </Link>
@@ -119,7 +125,7 @@ function classDetailsText(
     ? people
     : m.navigation_class_details_notice({
         people,
-        term: termText(workspaceClass.term, "alone"),
+        term: termText(workspaceClass.term),
       });
 }
 

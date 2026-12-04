@@ -1,0 +1,21 @@
+@layer parts {
+  .strip {
+    --filter-strip-scrolls-sideways: no;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    max-inline-size: 100%;
+  }
+
+  @media (width < 40rem) {
+    .strip {
+      --filter-strip-scrolls-sideways: yes;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      /* The scrollbar and the cut edge of the next chip show where the row continues. */
+      scrollbar-color: var(--color-muted) transparent;
+      scrollbar-width: thin;
+      padding-block-end: var(--space-1);
+    }
+  }
+}

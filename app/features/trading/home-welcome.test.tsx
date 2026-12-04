@@ -22,7 +22,6 @@ for (const locale of locales) {
         expect(home.report.market !== undefined).toBe(available);
         expect(home.report.valuation.holdings).toEqual([]);
         expect(home.classmates).toHaveLength(peers);
-        home.view = "time";
         const html = renderMarkupForTest(
           <HomeWelcome
             home={home}
@@ -31,7 +30,7 @@ for (const locale of locales) {
             firstName="12345"
           />,
           conceptLessonDataForTest(),
-          "/classes/7",
+          "/classes/7?view=time",
         );
         const text = html.replace(/<[^>]+>/g, "");
         for (const value of [
@@ -52,7 +51,7 @@ for (const locale of locales) {
         expect(html).toContain('href="/classes/7?welcome=cash"');
         expect(html).toContain('href="/classes/7/market"');
         expect(html).toContain(
-          'href="/classes/7/learn/prices?returnTo=%2Fclasses%2F7%23home-price-guide"',
+          'href="/classes/7/learn/prices?returnTo=%2Fclasses%2F7%3Fview%3Dtime%23home-price-guide"',
         );
         for (const absent of [expected.own, expected.held, expected.time])
           expect(text).not.toContain(absent);

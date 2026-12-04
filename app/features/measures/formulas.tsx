@@ -1,104 +1,199 @@
-import { NumberText } from "~/number-text";
 import type { ReactNode } from "react";
 import { formatNumber, formatPercent, formatVariance } from "~/formatting";
+import { formatDeviationProductSum } from "~/format-deviation-product-sum";
+import type { FormulaLine } from "~/math-notation";
+import {
+  ConditionSeparator,
+  Formula,
+  Fraction,
+  InlineMath,
+  MathNumber,
+  Operator,
+  Parenthesized,
+  SquareRoot,
+  Squared,
+  Sum,
+  Variable,
+} from "~/math-notation";
 import type { MonthlyVariance } from "~/units/monthly-variance";
-import type { StockMeasures } from "./capm";
-import type { CorrelationMeasure } from "./return-statistics";
+import type { DeviationProductSum, ReturnSum } from "~/units/return-sums";
 
-// Decision 0020 explains why a formula is markup and not a message, and what each symbol and subscript stands for.
+// Decision 0020 explains why a formula is notation and not a message, and what each symbol and subscript stands for. Decision 0070 explains why it is MathML.
 
 /** The subscript that stands for an instrument in a formula. */
 export type Subject = "i" | "j" | "p" | "M";
 
 function Return({ of }: { of: Subject }): ReactNode {
-  return (
-    <>
-      R<sub>{of}</sub>
-    </>
-  );
+  return <Variable name="R" index={of} />;
 }
 
-/** E(Rᵢ), the expected return of an instrument. */
+/** E(Rᵢ), the expected return of an instrument, inside a formula. */
 export function ExpectedReturn({ of }: { of: Subject }): ReactNode {
   return (
     <>
-      E(
-      <Return of={of} />)
+      <Variable name="E" />
+      <Parenthesized>
+        <Return of={of} />
+      </Parenthesized>
     </>
   );
 }
 
 function Deviation({ of }: { of: Subject }): ReactNode {
   return (
+    <Parenthesized>
+      <Return of={of} />
+      <Operator symbol="−" />
+      <ExpectedReturn of={of} />
+    </Parenthesized>
+  );
+}
+
+function SampleDenominator(): ReactNode {
+  return (
     <>
-      (<Return of={of} /> − <ExpectedReturn of={of} />)
+      <Variable name="n" />
+      <Operator symbol="−" />
+      <MathNumber>1</MathNumber>
     </>
   );
 }
 
-/** A number after an operator, as decision 0020 writes it. */
-export function Operand({
-  value,
-  text,
-  operator,
-}: {
-  value: number;
-  text: string;
-  operator?: "+" | "−" | "×";
-}): ReactNode {
-  const operand = value < 0 ? `(${text})` : text;
-  return (
-    <NumberText whole>
-      {operator === undefined ? operand : `${operator} ${operand}`}
-    </NumberText>
-  );
+/** The sum of the products of the deviations over n - 1 with their numbers, which a variance and a covariance show below their notation. */
+function sampleLines(
+  numbers: { sum: DeviationProductSum; count: number } | undefined,
+): FormulaLine[] {
+  if (numbers === undefined) return [];
+  return [
+    {
+      operator: "=",
+      expression: (
+        <Fraction
+          numerator={
+            <MathNumber>{formatDeviationProductSum(numbers.sum)}</MathNumber>
+          }
+          denominator={
+            <>
+              <MathNumber>{formatNumber(numbers.count)}</MathNumber>
+              <Operator symbol="−" />
+              <MathNumber>1</MathNumber>
+            </>
+          }
+        />
+      ),
+    },
+  ];
 }
 
-/** The symbol of the rate free of risk, R with the subscript f, which a chart writes as well. */
-export const riskFreeSymbol = { letter: "R", subscript: "f" } as const;
+/** R_f, the rate free of risk, inside a formula. */
+export function RiskFreeRate(): ReactNode {
+  return <Variable name="R" index="f" />;
+}
 
-/** R_f, the rate free of risk. */
+/** R_f, the rate free of risk, in a sentence. */
 export function RiskFree(): ReactNode {
   return (
-    <>
-      {riskFreeSymbol.letter}
-      <sub>{riskFreeSymbol.subscript}</sub>
-    </>
+    <InlineMath>
+      <RiskFreeRate />
+    </InlineMath>
   );
 }
 
-/** E(Rᵢ) = ΣRᵢ / n, with the number of returns. */
+/** E(Rᵢ) = ΣRᵢ / n, with the sum and the number of the returns of one instrument below it, or with the number of returns alone where the formula stands for every stock. */
 export function MeanFormula({
   of,
   count,
+  sum,
 }: {
   of: Subject;
   count: number;
+  sum?: ReturnSum | undefined;
 }): ReactNode {
+  const notation = (
+    <Fraction
+      numerator={
+        <>
+          <Sum />
+          <Return of={of} />
+        </>
+      }
+      denominator={<Variable name="n" />}
+    />
+  );
   return (
-    <>
-      <ExpectedReturn of={of} /> = Σ<Return of={of} /> / n, n ={" "}
-      <NumberText>{formatNumber(count)}</NumberText> (AVERAGE)
-    </>
+    <Formula
+      left={<ExpectedReturn of={of} />}
+      right={
+        sum === undefined ? (
+          <>
+            {notation}
+            <ConditionSeparator />
+            <Variable name="n" />
+            <Operator symbol="=" />
+            <MathNumber>{formatNumber(count)}</MathNumber>
+          </>
+        ) : (
+          notation
+        )
+      }
+      followingLines={
+        sum === undefined
+          ? []
+          : [
+              {
+                operator: "=",
+                expression: (
+                  <Fraction
+                    numerator={
+                      <MathNumber>{formatPercent(sum, "two")}</MathNumber>
+                    }
+                    denominator={<MathNumber>{formatNumber(count)}</MathNumber>}
+                  />
+                ),
+              },
+            ]
+      }
+      spreadsheetFunction="AVERAGE"
+    />
   );
 }
 
-/** σ²ᵢ = Σ(Rᵢ − E(Rᵢ))² / (n − 1). */
-export function VarianceFormula({ of }: { of: Subject }): ReactNode {
+/** σ²ᵢ = Σ(Rᵢ − E(Rᵢ))² / (n − 1), with the sum of the squared deviations and the number of returns below it where the formula stands for one instrument. */
+export function VarianceFormula({
+  of,
+  numbers,
+}: {
+  of: Subject;
+  numbers?: { sum: DeviationProductSum; count: number } | undefined;
+}): ReactNode {
   return (
-    <>
-      σ²
-      <sub>{of}</sub> = Σ<Deviation of={of} />² / (n − 1) (VAR.S)
-    </>
+    <Formula
+      left={<Variable name="σ" index={of} power={2} />}
+      right={
+        <Fraction
+          numerator={
+            <>
+              <Sum />
+              <Squared>
+                <Deviation of={of} />
+              </Squared>
+            </>
+          }
+          denominator={<SampleDenominator />}
+        />
+      }
+      followingLines={sampleLines(numbers)}
+      spreadsheetFunction="VAR.S"
+    />
   );
 }
 
 // A spreadsheet gives the standard deviation of a stock or of the market from its returns, but that of a portfolio only from its variance.
-const standardDeviationFunctions: Record<Subject, string> = {
-  i: " (STDEV.S)",
-  j: " (STDEV.S)",
-  M: " (STDEV.S)",
-  p: "",
+const standardDeviationFunctions: Record<Subject, string | undefined> = {
+  i: "STDEV.S",
+  j: "STDEV.S",
+  M: "STDEV.S",
+  p: undefined,
 };
 
 /** σᵢ = √σ²ᵢ, with the variance. */
@@ -110,143 +205,55 @@ export function StandardDeviationFormula({
   variance: MonthlyVariance;
 }): ReactNode {
   return (
-    <>
-      σ<sub>{of}</sub> = √σ²
-      <sub>{of}</sub> = √<NumberText>{formatVariance(variance)}</NumberText>
-      {standardDeviationFunctions[of]}
-    </>
+    <Formula
+      left={<Variable name="σ" index={of} />}
+      right={
+        <SquareRoot>
+          <Variable name="σ" index={of} power={2} />
+        </SquareRoot>
+      }
+      followingLines={[
+        {
+          operator: "=",
+          expression: (
+            <SquareRoot>
+              <MathNumber>{formatVariance(variance)}</MathNumber>
+            </SquareRoot>
+          ),
+        },
+      ]}
+      spreadsheetFunction={standardDeviationFunctions[of]}
+    />
   );
 }
 
-/** σᵢₘ = Σ(Rᵢ − E(Rᵢ))(Rₘ − E(Rₘ)) / (n − 1). */
+/** σᵢₘ = Σ(Rᵢ − E(Rᵢ))(Rₘ − E(Rₘ)) / (n − 1), with the sum of the products of the deviations and the number of returns below it where the formula stands for one pair. */
 export function CovarianceFormula({
   first,
   second,
+  numbers,
 }: {
   first: Subject;
   second: Subject;
+  numbers?: { sum: DeviationProductSum; count: number } | undefined;
 }): ReactNode {
   return (
-    <>
-      σ
-      <sub>
-        {first}
-        {second}
-      </sub>{" "}
-      = Σ<Deviation of={first} />
-      <Deviation of={second} /> / (n − 1) (COVARIANCE.S)
-    </>
-  );
-}
-
-/** ρᵢₘ = σᵢₘ / (σᵢ σₘ), with the covariance and the standard deviations. */
-export function CorrelationFormula({
-  first,
-  second,
-  correlation,
-}: {
-  first: Subject;
-  second: Subject;
-  correlation: CorrelationMeasure | undefined;
-}): ReactNode {
-  const pair = `${first}${second}`;
-  return (
-    <>
-      ρ<sub>{pair}</sub> = σ<sub>{pair}</sub> / (σ
-      <sub>{first}</sub> σ<sub>{second}</sub>)
-      {correlation !== undefined && (
-        <>
-          {" "}
-          ={" "}
-          <NumberText>
-            {formatVariance(correlation.inputs.covariance)}
-          </NumberText>{" "}
-          / (
-          <NumberText>
-            {formatPercent(correlation.inputs.firstStandardDeviation, "two")}
-          </NumberText>{" "}
-          ×{" "}
-          <NumberText>
-            {formatPercent(correlation.inputs.secondStandardDeviation, "two")}
-          </NumberText>
-          )
-        </>
-      )}{" "}
-      (CORREL)
-    </>
-  );
-}
-
-/** βᵢ = σᵢₘ / σ²ₘ, with the covariance and the variance of the market. */
-export function BetaFormula({
-  beta,
-}: {
-  beta: StockMeasures["beta"] | undefined;
-}): ReactNode {
-  return (
-    <>
-      β<sub>i</sub> = σ<sub>iM</sub> / σ²<sub>M</sub>
-      {beta !== undefined && (
-        <>
-          {" "}
-          ={" "}
-          <NumberText>
-            {formatVariance(beta.inputs.covarianceWithMarket)}
-          </NumberText>{" "}
-          /{" "}
-          <NumberText>{formatVariance(beta.inputs.marketVariance)}</NumberText>
-        </>
-      )}{" "}
-      (SLOPE)
-    </>
-  );
-}
-
-/** E(Rₚ) = Σ wᵢ E(Rᵢ) or βₚ = Σ wᵢ βᵢ, the sum of the measures of the stocks of a portfolio, each times its weight. */
-export function WeightedSumFormula({
-  measure,
-}: {
-  measure: "expectedReturn" | "beta";
-}): ReactNode {
-  const terms: Record<typeof measure, ReactNode> = {
-    expectedReturn: (
-      <>
-        <ExpectedReturn of="p" /> = Σ w<sub>i</sub> <ExpectedReturn of="i" />
-      </>
-    ),
-    beta: (
-      <>
-        β<sub>p</sub> = Σ w<sub>i</sub> β<sub>i</sub>
-      </>
-    ),
-  };
-  return <>{terms[measure]} (SUMPRODUCT)</>;
-}
-
-/** σ²ₚ = Σᵢ Σⱼ wᵢ wⱼ σᵢⱼ, the weights times the covariance matrix times the weights. */
-export function PortfolioVarianceFormula(): ReactNode {
-  return (
-    <>
-      σ²<sub>p</sub> = Σ<sub>i</sub> Σ<sub>j</sub> w<sub>i</sub> w<sub>j</sub> σ
-      <sub>ij</sub> (MMULT)
-    </>
-  );
-}
-
-/** σᵢₚ = Σⱼ wⱼ σᵢⱼ, the covariance of a stock with its portfolio from the weights and the covariances of the stocks. */
-export function CovarianceWithPortfolioFormula(): ReactNode {
-  return (
-    <>
-      σ<sub>ip</sub> = Σ<sub>j</sub> w<sub>j</sub> σ<sub>ij</sub> (SUMPRODUCT)
-    </>
-  );
-}
-
-/** cᵢ = wᵢ σᵢₚ / σ²ₚ, the share of the variance of a portfolio that one stock adds. */
-export function VarianceShareFormula(): ReactNode {
-  return (
-    <>
-      c<sub>i</sub> = w<sub>i</sub> σ<sub>ip</sub> / σ²<sub>p</sub>
-    </>
+    <Formula
+      left={<Variable name="σ" index={`${first}${second}`} />}
+      right={
+        <Fraction
+          numerator={
+            <>
+              <Sum />
+              <Deviation of={first} />
+              <Deviation of={second} />
+            </>
+          }
+          denominator={<SampleDenominator />}
+        />
+      }
+      followingLines={sampleLines(numbers)}
+      spreadsheetFunction="COVARIANCE.S"
+    />
   );
 }

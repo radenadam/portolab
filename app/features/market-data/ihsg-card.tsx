@@ -2,7 +2,7 @@ import { IndexHelp } from "./index-help";
 import type { LessonTask } from "~/features/learning/lesson-task";
 import { QuoteTime } from "./quote-time";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { ViewLink } from "~/view-link";
 import { TimeSeriesChart } from "~/charts/time-chart";
 import { layoutTimeSeries } from "~/charts/time-chart-layout";
 import type { LineKind } from "~/charts/time-chart-layout";
@@ -64,13 +64,13 @@ export function IhsgCard({
           className={styles["ranges"]}
         >
           {marketRangeOptions().map(({ value: range, label }) => (
-            <Link
+            <ViewLink
               key={range}
-              to={marketSearch({ ...filters, range }, task)}
+              to={`${marketSearch({ ...filters, range }, task)}#ihsg-heading`}
               aria-current={filters.range === range ? "true" : undefined}
             >
               <NumberText>{label}</NumberText>
-            </Link>
+            </ViewLink>
           ))}
         </nav>
       </div>

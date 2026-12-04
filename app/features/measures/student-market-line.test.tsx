@@ -1,6 +1,7 @@
 import type { ClassId } from "~/features/classes/classes.schema";
 import { renderMarkupForTest } from "~/render-markup-for-test";
 import { markupTextForTest } from "~/markup-text-for-test";
+import { formulaMarkupForTest } from "~/math-text-for-test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import type { ReactNode } from "react";
@@ -37,7 +38,7 @@ function legend(names: readonly string[]): string {
 
 const fall = '<span aria-hidden="true">▼ </span>';
 const rise = '<span aria-hidden="true">▲ </span>';
-const riskFreeSymbol = "R<sub>f</sub>";
+const riskFreeSymbol = "R_f";
 
 const texts: Record<
   Locale,
@@ -52,6 +53,7 @@ const texts: Record<
     holdingsName: string;
     weightedHoldingsName: string;
     verticalNotice: string;
+    formulaNotice: string;
     lecturerPortfolioName: string;
     lecturerHoldingsName: string;
     otherStocksName: string;
@@ -90,8 +92,14 @@ const texts: Record<
     lecturerPortfolioName: "Portofolio",
     lecturerHoldingsName: "Saham portofolio, ukuran = bobot",
     otherStocksName: "Saham lain",
-    formula: `k = ${riskFreeSymbol} + β(E(R<sub>M</sub>) − ${riskFreeSymbol}) = 0,48% + β × (0,05% − 0,48%)`,
-    ammnFormula: `k = ${riskFreeSymbol} + β(E(R<sub>M</sub>) − ${riskFreeSymbol}) = 0,48% + β × (-0,20% − 0,48%)`,
+    formulaNotice:
+      "Garis pasar sekuritas memberi imbal hasil yang disyaratkan CAPM untuk setiap beta, dari suku bunga bebas risiko dan imbal hasil harapan IHSG.",
+    formula: formulaMarkupForTest(
+      String.raw`k = R_f + β(E(R_M) − R_f) \\ = 0,48% + β × (0,05% − 0,48%)`,
+    ),
+    ammnFormula: formulaMarkupForTest(
+      String.raw`k = R_f + β(E(R_M) − R_f) \\ = 0,48% + β × (-0,20% − 0,48%)`,
+    ),
     pointsLabel: "Titik-titik grafik",
     header: [
       "Titik",
@@ -140,8 +148,14 @@ const texts: Record<
     lecturerPortfolioName: "Portfolio",
     lecturerHoldingsName: "Stocks of the portfolio, size = weight",
     otherStocksName: "Other stocks",
-    formula: `k = ${riskFreeSymbol} + β(E(R<sub>M</sub>) − ${riskFreeSymbol}) = 0.48% + β × (0.05% − 0.48%)`,
-    ammnFormula: `k = ${riskFreeSymbol} + β(E(R<sub>M</sub>) − ${riskFreeSymbol}) = 0.48% + β × (-0.20% − 0.48%)`,
+    formulaNotice:
+      "The security market line gives the return that CAPM requires for every beta, from the risk-free rate and the expected return of the IHSG.",
+    formula: formulaMarkupForTest(
+      String.raw`k = R_f + β(E(R_M) − R_f) \\ = 0.48% + β × (0.05% − 0.48%)`,
+    ),
+    ammnFormula: formulaMarkupForTest(
+      String.raw`k = R_f + β(E(R_M) − R_f) \\ = 0.48% + β × (-0.20% − 0.48%)`,
+    ),
     pointsLabel: "The points of the chart",
     header: [
       "Point",
@@ -180,6 +194,7 @@ function sectionWithoutChart(
     lineNotice: string;
     legend: string;
     verticalNotice: string;
+    formulaNotice: string;
     formula: string;
     pointsLabel: string;
     table: string;
@@ -193,14 +208,14 @@ function sectionWithoutChart(
     parts.legend,
     `<p>${parts.verticalNotice}</p>`,
     "CHART",
-    `<p>${parts.formula}</p>`,
+    `<div><p>${parts.formulaNotice}</p><p>${parts.formula}</p></div>`,
     `<details><summary>${parts.pointsLabel}</summary>${parts.table}</details>`,
   ].join("");
 }
 
 function withoutChart(html: string): string {
   return html.replace(
-    /<div><div style="[^"]*"><div><svg aria-hidden="true">.*?<\/svg><\/div><\/div><\/div>/,
+    /<div data-risk-map=""><div style="[^"]*"><div><svg aria-hidden="true">.*?<\/svg><\/div><\/div><\/div>/,
     "CHART",
   );
 }
@@ -238,6 +253,7 @@ for (const locale of locales) {
           lineNotice: text.lineNotice,
           legend: legend([text.portfolioName, text.weightedHoldingsName]),
           verticalNotice: text.verticalNotice,
+          formulaNotice: text.formulaNotice,
           formula: text.formula,
           pointsLabel: text.pointsLabel,
           table: measureTableForTest(text.header, [
@@ -252,10 +268,11 @@ for (const locale of locales) {
         `<p>${text.oneOtherLine}</p>` +
         `<p>${text.unmeasured}</p>`,
     );
-    // The map names the portfolio, each of its stocks, and the IHSG in words, as decision 0035 sets, and the table names them with the symbols of the formula of the line.
-    for (const name of [text.portfolioName, "BBCA", "TLKM", "IHSG"]) {
+    // The IHSG diamond meets the two reference lines here, so the drawing omits its label and the table still names it.
+    for (const name of [text.portfolioName, "BBCA", "TLKM"]) {
       expect(namesPoint(html, name)).toBe(true);
     }
+    expect(namesPoint(html, "IHSG")).toBe(false);
   });
 
   test(`draws the line of the fewer months of a portfolio of a recent listing and names the several stocks on other lines, in ${language}`, () => {
@@ -276,6 +293,7 @@ for (const locale of locales) {
           lineNotice: text.lineNotice,
           legend: legend([text.portfolioName, text.weightedHoldingsName]),
           verticalNotice: text.verticalNotice,
+          formulaNotice: text.formulaNotice,
           formula: text.ammnFormula,
           pointsLabel: text.pointsLabel,
           table: measureTableForTest(text.header, [
@@ -305,6 +323,7 @@ for (const locale of locales) {
           lineNotice: text.lineNotice,
           legend: legend(legendItems),
           verticalNotice: text.verticalNotice,
+          formulaNotice: text.formulaNotice,
           formula: text.formula,
           pointsLabel: text.pointsLabel,
           table: measureTableForTest(text.header, [
@@ -385,6 +404,7 @@ for (const locale of locales) {
             text.lecturerHoldingsName,
           ]),
           verticalNotice: text.verticalNotice,
+          formulaNotice: text.formulaNotice,
           formula: text.formula,
           pointsLabel: text.pointsLabel,
           table: measureTableForTest(text.header, [

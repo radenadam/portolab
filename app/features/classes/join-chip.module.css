@@ -1,19 +1,27 @@
-.code {
-  font-family: var(--font-code);
-  color: var(--color-ink);
-}
+@layer features {
+  .code {
+    font-family: var(--font-code);
+    color: var(--color-ink);
+  }
 
-.details {
-  display: grid;
-  gap: var(--space-3);
-}
+  .details {
+    display: grid;
+    gap: var(--space-3);
+  }
 
-.copy {
-  composes: button from "../../button.module.css";
-  cursor: pointer;
-}
+  .copy {
+    composes: button from "../../button.module.css";
+  }
 
-.copyIcon {
-  width: var(--text-small);
-  height: var(--text-small);
+  /* The line of the notice of a copy keeps its height while it is empty, so the card keeps its size when the notice appears, which a click on the chip brings at once. */
+  .notice {
+    min-block-size: 1lh;
+    color: var(--color-ink-secondary);
+    font-size: var(--text-small);
+  }
+
+  .copyIcon {
+    width: var(--text-small);
+    height: var(--text-small);
+  }
 }

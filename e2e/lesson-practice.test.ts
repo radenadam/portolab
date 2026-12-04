@@ -71,8 +71,8 @@ const texts: Record<
     ],
     own: "Angka Anda",
     tinyFormulas: [
-      "Sp = (E(Rp) − Rf) / σp = (-0,00001182% − 0,48%) / 0,0002227%",
-      "Tp = (E(Rp) − Rf) / βp = (-0,00001182% − 0,48%) / 0,000034",
+      "Sp=E(Rp)−Rfσp=-0,00001182%−0,48%0,0002227%",
+      "Tp=E(Rp)−Rfβp=-0,00001182%−0,48%0,000034",
     ],
     tinyTask:
       "Tugas. Dengan penggeser di atas, naikkan risiko portofolio hingga di atas 0,01%. Sekarang 0,00%.",
@@ -118,8 +118,8 @@ const texts: Record<
     ],
     own: "Your numbers",
     tinyFormulas: [
-      "Sp = (E(Rp) − Rf) / σp = (-0.00001182% − 0.48%) / 0.0002227%",
-      "Tp = (E(Rp) − Rf) / βp = (-0.00001182% − 0.48%) / 0.000034",
+      "Sp=E(Rp)−Rfσp=-0.00001182%−0.48%0.0002227%",
+      "Tp=E(Rp)−Rfβp=-0.00001182%−0.48%0.000034",
     ],
     tinyTask:
       "Task. Use the sliders above to raise portfolio risk above 0.01%. It is now 0.00%.",
@@ -333,7 +333,10 @@ for (const locale of locales) {
     await expect(practiceProgress(page)).toHaveText(text.failed);
     for (const formula of text.tinyFormulas)
       await expect(
-        page.getByText(formula, { exact: true }).first(),
+        page
+          .locator("main math:visible")
+          .getByText(formula, { exact: true })
+          .first(),
       ).toBeVisible();
     await captureScreens(page, testInfo, {
       name: `lesson-10-tiny-default-${locale}`,
@@ -648,7 +651,7 @@ for (const locale of locales) {
               `${classPath}/activity?status=waiting&lessonTask=10`,
             );
             await checkTaskAccessibility(
-              page.locator('main [data-view="orders"]'),
+              page.locator('main ul[data-layout="rows"]'),
             );
             await captureTaskScreen({
               name: `lesson-task-activity-${locale}`,

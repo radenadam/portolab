@@ -3,10 +3,8 @@ import type { Locator } from "@playwright/test";
 import { locales } from "../app/paraglide/runtime.js";
 import type { Locale } from "../app/paraglide/runtime.js";
 import { languageNames } from "../app/language-names.ts";
-import { studentOfNewClass } from "./student-of-new-class.ts";
-import { widestClassNames } from "./widest-class-names.ts";
-import { bbcaHolding } from "./bbca-holding.ts";
-import { storeTestHolding } from "./store-test-holding.ts";
+import { chosenPassword, signInAndReturn } from "./accounts.ts";
+import { recordedMarketServer } from "./recorded-market-server.ts";
 import { newDevice } from "./new-device.ts";
 import { holdClientScripts } from "./hold-client-scripts.ts";
 import { expectMapLabelsClear } from "./expect-map-labels-clear.ts";
@@ -22,6 +20,7 @@ const texts: Record<
     axis: string;
     risk: string;
     points: string;
+    indexClock: string;
     omitted: string;
     back: string;
     search: string;
@@ -34,14 +33,15 @@ const texts: Record<
     axis: "Sumbu risiko",
     risk: "Simpangan baku",
     points: "Lihat titik pada peta",
+    indexClock: "09.59 WIB",
     omitted: "Belum ada di peta",
-    back: "Kembali ke Pasar",
+    back: "‹ Kembali ke Pasar",
     search: "Cari saham",
     range: "Rentang perubahan harga",
     ranges: [
-      ["1B", "1m"],
-      ["3B", "3m"],
-      ["1T", "1y"],
+      ["1 bln", "1m"],
+      ["3 bln", "3m"],
+      ["1 thn", "1y"],
     ],
   },
   en: {
@@ -49,35 +49,43 @@ const texts: Record<
     axis: "Risk axis",
     risk: "Standard deviation",
     points: "See the points on the map",
+    indexClock: "9:59 AM WIB",
     omitted: "Not on the map yet",
-    back: "Back to Market",
+    back: "‹ Back to Market",
     search: "Search stocks",
     range: "Price change range",
     ranges: [
-      ["1M", "1m"],
-      ["3M", "3m"],
-      ["1Y", "1y"],
+      ["1 mo", "1m"],
+      ["3 mo", "3m"],
+      ["1 yr", "1y"],
     ],
   },
 };
 
 for (const locale of locales)
   test(`opens stocks from the map and keeps ranges and filters before and after scripts load in ${languageNames[locale]}`, async ({
-    page,
     browser,
   }, testInfo) => {
-    const { student, classId, classPath } = await studentOfNewClass(
-      page,
-      browser,
-      { locale, ...widestClassNames },
-    );
-    storeTestHolding(classId, bbcaHolding);
+    // The index update can arrive before the stock update. Replaying that minute keeps the map in range when these recorded quotes are old.
+    const server = await recordedMarketServer({
+      recordedAt: new Date("2026-11-03T03:00:00Z"),
+      indexQuotedAt: new Date("2026-11-03T02:59:00Z"),
+    });
+    const student = await newDevice(browser, locale, { siteUrl: server.url });
     const native = await newDevice(browser, locale, {
-      sessionFrom: student,
+      siteUrl: server.url,
       javaScriptEnabled: false,
     });
     try {
-      const address = `${classPath}/market?view=map`;
+      for (const reader of [student, native]) {
+        await reader.goto(server.classPath);
+        await signInAndReturn(reader, {
+          path: server.classPath,
+          username: server.studentUsername,
+          password: chosenPassword,
+        });
+      }
+      const address = `${server.classPath}/market?view=map`;
       await native.goto(address);
       const map = native.getByRole("region", { name: texts[locale].title });
       await expect(map.locator("svg").first()).toBeVisible();
@@ -137,10 +145,28 @@ for (const locale of locales)
         check: () => expectMapLabelsClear(currentMap.locator("svg").first()),
       });
       await currentMap.getByText(texts[locale].points, { exact: true }).click();
-      await expect(currentMap.getByRole("row", { name: /BBCA/ })).toBeVisible();
+      await expect(
+        currentMap.getByRole("row", { name: /^BBCA / }),
+      ).toBeVisible();
+      await expect(
+        currentMap.getByRole("row", { name: /^IHSG / }).locator("time"),
+      ).toHaveText(texts[locale].indexClock);
+      const slider = currentMap.getByRole("slider");
+      await slider.focus();
+      await slider.press("Home");
+      const last = Number(await slider.getAttribute("aria-valuemax"));
+      for (let stop = 0; stop <= last; stop += 1) {
+        if ((await slider.getAttribute("aria-valuetext"))?.startsWith("IHSG:"))
+          break;
+        await slider.press("ArrowRight");
+      }
+      await expect(slider).toHaveAttribute("aria-valuetext", /^IHSG:/);
+      await expect(slider.locator("time")).toHaveText(texts[locale].indexClock);
+      await expectAccessibleScreen(student);
     } finally {
       await native.context().close();
       await student.context().close();
+      await server.stop();
     }
   });
 

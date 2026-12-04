@@ -7,9 +7,9 @@ import { sharedQuoteTime } from "./shared-quote-time";
 import { useMarketFilters } from "./use-market-filters";
 import type { ReactNode } from "react";
 import { MarketForm } from "./market-form";
-import { OtherQuoteTimes } from "./other-quote-times";
 import { MarketMap } from "./market-map";
-import type { readMarketMap } from "./read-market-map.server";
+import { marketMapOfRange } from "./market-map-of-range";
+import type { MarketMapData } from "./market-map-of-range";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { formatCalendarDate } from "~/formatting";
 import { wibDateOf } from "~/wib";
@@ -29,12 +29,12 @@ type MarketViewProps = ReturnType<typeof readMarket> & {
   filters: MarketFilters;
   failures: Failures;
   values: Record<keyof MarketFilters, string>;
-  map?: ReturnType<typeof readMarketMap> | undefined;
+  map: MarketMapData;
 };
 
 export function MarketView(props: MarketViewProps): ReactNode {
   const { classId, filters, rows, latestAttempt } = props;
-  const { live, setLive, formRef } = useMarketFilters(filters);
+  const { live, setLive, formRef } = useMarketFilters(filters, props.task);
   const shown = filterMarketRows(rows, live);
   const sharedTime = sharedQuoteTime([
     props.indexQuote,
@@ -66,12 +66,13 @@ export function MarketView(props: MarketViewProps): ReactNode {
         shown.length > 0 && (
           <MarketMap
             rows={shown}
-            map={props.map}
+            map={marketMapOfRange(props.map, live.mapRange)}
             reference={props.marketReference}
             filters={live}
             classId={classId}
             task={props.task}
             sharedTime={sharedTime}
+            quotes={props.quotes}
             failed={failed}
           />
         )}
@@ -85,17 +86,6 @@ export function MarketView(props: MarketViewProps): ReactNode {
             sharedTime={sharedTime}
           />
         )}
-      {filters.view === "map" && (
-        <OtherQuoteTimes
-          quotes={props.quotes.filter(
-            (quote) =>
-              shown.some((row) => row.code === quote.code) ||
-              props.map?.heldCodes.includes(quote.code),
-          )}
-          sharedTime={sharedTime}
-          className={styles["status"]}
-        />
-      )}
       <MarketNotes
         rows={shown}
         sharedTime={sharedTime}

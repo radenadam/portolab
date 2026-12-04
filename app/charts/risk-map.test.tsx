@@ -1,6 +1,5 @@
 import { renderMarkupForTest } from "~/render-markup-for-test";
 import { expect, test } from "vitest";
-import { formatSignedPercent } from "~/formatting";
 import { languageNames } from "~/language-names";
 import { locales } from "~/paraglide/runtime.js";
 import type { Locale } from "~/paraglide/runtime.js";
@@ -13,49 +12,26 @@ import { portfolioWeight } from "~/units/portfolio-weight";
 import { crowdedMapForTest } from "./crowded-map-for-test";
 import { RiskMap } from "./risk-map";
 import { RiskMapLegend } from "./risk-map-legend";
-import type { MapPoint, MarkedPoint } from "./layout-risk-map";
+import type { MarkedPoint } from "./layout-risk-map";
+import {
+  mapPointForTest,
+  markedPointsForTest,
+  marketPointForTest,
+} from "./map-points-for-test";
 
-// The points of layout-risk-map.test.ts, which places a beta b at b / 2.16 across the plot and a return r at (3.32% - r) / 4.64% down it. The chart writes each position as a percentage with two decimals.
-function mapPoint(
-  key: string,
-  values: { beta: number; return: number },
-): MapPoint<Beta, MonthlyReturn> {
-  return {
-    key,
-    name: key,
-    across: beta(values.beta),
-    up: monthlyReturn(values.return),
-    values: [
-      { name: "Beta", value: String(values.beta) },
-      { name: "Alpha", value: formatSignedPercent(values.return) },
-    ],
-  };
-}
-
-const points: MarkedPoint<Beta, MonthlyReturn>[] = [
-  {
-    ...mapPoint("Portofolio Anda", { beta: 0.5, return: 0.02 }),
-    mark: { kind: "own" },
-  },
-  {
-    ...mapPoint("BBCA", { beta: 1.5, return: -0.01 }),
-    mark: { kind: "held", weight: portfolioWeight(0.25) },
-  },
-  {
-    ...mapPoint("TLKM", { beta: 2, return: 0.03 }),
-    mark: { kind: "other" },
-  },
-];
+const points = markedPointsForTest;
 
 const tickTexts: Record<Locale, { across: readonly string[] }> = {
   id: { across: ["0,0", "0,5", "1,0", "1,5", "2,0"] },
   en: { across: ["0.0", "0.5", "1.0", "1.5", "2.0"] },
 };
 
-function render(mapPoints = points): string {
+function render(
+  mapPoints: readonly MarkedPoint<Beta, MonthlyReturn>[] = points,
+): string {
   return renderMarkupForTest(
     <RiskMap
-      market={mapPoint("IHSG", { beta: 1, return: 0.01 })}
+      market={marketPointForTest}
       points={mapPoints}
       across={{ style: "decimal", toValue: beta, title: "Beta" }}
       up={{ style: "percent", toValue: monthlyReturn }}
@@ -94,7 +70,7 @@ function crowdedPoints(
   for (const point of [...holdings, ...others]) {
     const holdingIndex = holdings.indexOf(point);
     stocks.push({
-      ...mapPoint(point.key, {
+      ...mapPointForTest(point.key, {
         beta: point.position.x * 2,
         return: (point.position.y - 0.5) * 0.04,
       }),
@@ -110,7 +86,7 @@ function crowdedPoints(
   return [
     ...stocks,
     {
-      ...mapPoint(portfolioName, { beta: 1, return: 0 }),
+      ...mapPointForTest(portfolioName, { beta: 1, return: 0 }),
       mark: { kind: "own" },
     },
   ];
@@ -122,7 +98,7 @@ const portfolioNames: Record<Locale, string> = {
 };
 
 for (const locale of locales) {
-  test(`keeps the portfolio and every holding named on a crowded phone map before JavaScript loads, and leaves out other stock names first, in ${languageNames[locale]}`, () => {
+  test(`draws only the holdings whose names fit clear of a crowded phone map before JavaScript loads, in ${languageNames[locale]}`, () => {
     switchLocaleForTest(locale);
     const crowded = crowdedPoints(portfolioNames[locale]);
     const held = crowded.filter(({ mark }) => mark.kind === "held");
@@ -135,11 +111,9 @@ for (const locale of locales) {
     expect(other).toHaveLength(40);
     const html = render(crowded);
     const names = textsOf(html);
-    expect(other.some(({ name }) => !names.includes(name))).toBe(true);
-    expect(names).toContain(portfolioNames[locale]);
-    for (const { name } of held) {
-      expect(names).toContain(name);
-    }
+    expect(names.toSorted()).toEqual(["S000", "S001", "S004"]);
+    expect(held.filter(({ name }) => names.includes(name))).toHaveLength(3);
+    expect(html.match(/<circle\b/g)).toHaveLength(47);
     const reversed = render(crowded.toReversed());
     for (const name of [
       portfolioNames[locale],
@@ -160,12 +134,7 @@ for (const locale of locales) {
         ),
       ),
     );
-    expect(held.some(({ name }) => !withoutHoldings.includes(name))).toBe(true);
-    expect(
-      other.some(
-        ({ name }) => withoutHoldings.includes(name) && !names.includes(name),
-      ),
-    ).toBe(true);
+    expect(withoutHoldings).toEqual(["SML"]);
   });
 
   test(`draws the map on the server with its axes, the lines of the IHSG and the line through it, a mark of each kind of point under the mark of the reader, and the name of each point beside it, in ${languageNames[locale]}`, () => {
@@ -173,7 +142,7 @@ for (const locale of locales) {
     const html = render();
     for (const part of [
       // The texts of the marks of returns, from -1% to 3%, are at most 3 characters long.
-      '<div style="padding-block:0.5em 3.5em;padding-inline:calc(3ch + 0.75em + 1.5 * var(--text-small)) 0.5em"><div><svg aria-hidden="true">',
+      '<div style="padding-block:0.5em 4em;padding-inline:calc(3ch + 0.75em + 1.5 * var(--text-small)) 0.5em"><div><svg aria-hidden="true">',
       ...(
         [
           ["93.1%", "-1%"],
@@ -188,11 +157,11 @@ for (const locale of locales) {
       ),
       ...tickTexts[locale].across.map(
         (text, index) =>
-          `<text x="${["0%", "23.15%", "46.3%", "69.44%", "92.59%"][index] ?? ""}" y="100%" dy="1.5em" text-anchor="middle">${text}</text>`,
+          `<text x="${["0%", "23.15%", "46.3%", "69.44%", "92.59%"][index] ?? ""}" y="100%" dy="2em" text-anchor="middle">${text}</text>`,
       ),
       // The strong line through the risk of the IHSG, the name of the axis of risk, the dashed line at the return of the IHSG, and the line from its start to the right edge.
-      '<line x1="46.3%" x2="46.3%" y1="0" y2="100%"></line><text x="100%" y="100%" dy="3em" text-anchor="end">Beta</text>',
-      '<line x1="0" x2="100%" y1="50%" y2="50%"></line><line x1="0%" y1="60.78%" x2="100%" y2="37.5%"></line>',
+      '<line x1="46.3%" x2="46.3%" y1="0" y2="100%"></line><text x="100%" y="100%" dy="3.5em" text-anchor="end">Beta</text>',
+      '<line x1="0" x2="100%" y1="50%" y2="50%" data-map-line=""></line><line x1="0%" y1="60.78%" x2="100%" y2="37.5%" data-map-line=""></line>',
       // The hollow dot of a stock that the portfolio does not hold, the dot of a stock that it holds with a weight of 25%, the diamond of the IHSG, and the ringed dot of the reader, in that order.
       '<circle cx="92.59%" cy="6.9%" r="0.42em"></circle>' +
         '<circle cx="69.44%" cy="93.1%" r="0.88em"></circle>' +

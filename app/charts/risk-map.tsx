@@ -16,20 +16,22 @@ import type {
   MarkedPoint,
   RiskMapLayout,
 } from "./layout-risk-map";
-import { MapDrawing, markReach } from "./map-drawing";
+import { MapDrawing } from "./map-drawing";
+import { mapObstacles } from "./map-obstacles";
 import type { DrawnPoint } from "./map-drawing";
 import { riskMapLabels } from "./risk-map-labels";
 import type { MapLabels, PlacedLabels } from "./map-labels";
 import { keptNameRoom } from "./map-labels";
 import { valueMarkGap } from "./value-mark";
 import styles from "./risk-map.module.css";
+import { openPopoverBeside } from "~/popover";
+import { pointButton } from "./point-button";
 import { useIsInBrowser } from "~/use-is-in-browser";
 import { useMapLabels } from "./use-map-labels";
 
 // Every length around the plot is a multiple of the size of the text of its marks, so the map keeps its proportions when a reader enlarges the text.
-const bottomRoom = 3.5;
+const bottomRoom = 4;
 const sideRoom = 0.5;
-const spreadRoom = 3.5;
 /** A map of risk across against return up, as decisions 0028 and 0035 set: each point by its mark and its name, the IHSG as a diamond with a strong line through its risk and a dashed line at its return, and an optional line from a point through the IHSG, such as the security market line. The server draws it in SVG and places its labels from estimated widths of their texts. Once JavaScript runs, the browser places the labels again from their measured widths at the size of the plot, and the plot is a slider that a pointer, a finger, or the keys move over the points in the order of their risk, which shows the values of the marked point in a tooltip. */
 export function RiskMap<Across extends number, Up extends number>({
   market,
@@ -42,6 +44,7 @@ export function RiskMap<Across extends number, Up extends number>({
   spread,
   annotations,
   coloredValues,
+  pointNote,
   fill = false,
   compact = false,
   short,
@@ -68,11 +71,15 @@ export function RiskMap<Across extends number, Up extends number>({
     drawing: (placed: PlacedLabels) => ReactNode;
   };
   coloredValues?: boolean;
+  /** Extra context shown with the active point's values. */
+  pointNote?: (key: string) => ReactNode;
   /** The label of the line at the return of the IHSG, such as IHSG 0.70%. */
   levelLabel?: string;
   /** The id of the heading that names the map, which also names its slider. */
   labelledBy: string;
+  /** Whether the map fills the height of its container, which it shrinks to no lower than the height of a chart. */
   fill?: boolean;
+  /** Whether the map keeps the height of a chart on every screen, as the map of the ticket does. */
   compact?: boolean;
   /** A map lower than about 17.5 rem, such as the map of the ticket or of a selected student, which marks fewer returns. */
   short?: boolean;
@@ -107,19 +114,13 @@ export function RiskMap<Across extends number, Up extends number>({
       }),
     [drawn, line, levelLabel, layout, spread, annotations],
   );
-  const marks = useMemo(
-    () =>
-      drawn.map(({ point, placed }) => ({
-        key: point.key,
-        position: placed.position,
-        outerRadius: placed.outerRadius,
-        selectionRadius: placed.outerRadius + markReach,
-      })),
-    [drawn],
+  const obstacles = useMemo(
+    () => mapObstacles(layout, drawn, levelLabel !== undefined),
+    [layout, drawn, levelLabel],
   );
   const { placed, areaRef, drawingRef, measureRef, textSize } = useMapLabels(
     labels,
-    marks,
+    obstacles,
     layout.upTextLength,
   );
   const stops = useMemo(
@@ -140,13 +141,12 @@ export function RiskMap<Across extends number, Up extends number>({
         : ownStop,
     labelledBy,
   });
-  const outsideRoom = spread === undefined ? sideRoom : spreadRoom;
   const plotClass =
     spread === undefined ? styles["plot"] : styles["spreadPlot"];
   const mapClass = riskMapClass(fill, compact);
   const style: CSSProperties = {
-    paddingBlock: `${String(outsideRoom)}em ${String(bottomRoom)}em`,
-    paddingInline: `calc(${String(layout.upTextLength)}ch + ${String(valueMarkGap)}em + ${String(keptNameRoom)} * var(--text-small)) ${String(outsideRoom)}em`,
+    paddingBlock: `${String(sideRoom)}em ${String(bottomRoom)}em`,
+    paddingInline: `calc(${String(layout.upTextLength)}ch + ${String(valueMarkGap)}em + ${String(keptNameRoom)} * var(--text-small)) ${String(sideRoom)}em`,
   };
   const active = slider.marked === undefined ? undefined : stops[slider.marked];
   const drawing = (
@@ -183,9 +183,7 @@ export function RiskMap<Across extends number, Up extends number>({
       nearest === undefined ? undefined : stops[nearest]?.point.popover;
     if (popover !== undefined) {
       event.preventDefault();
-      document
-        .getElementById(popover)
-        ?.showPopover({ source: event.currentTarget });
+      openPopoverBeside(popover, pointButton(event.currentTarget, popover));
     }
   };
   const actions = (
@@ -193,7 +191,7 @@ export function RiskMap<Across extends number, Up extends number>({
   );
   if (!isInBrowser || shown === undefined) {
     return (
-      <div className={mapClass}>
+      <div className={mapClass} data-risk-map="">
         <div className={plotClass} style={style}>
           <div ref={areaRef} className={styles["area"]}>
             {drawing}
@@ -214,6 +212,7 @@ export function RiskMap<Across extends number, Up extends number>({
   return (
     <div
       className={mapClass}
+      data-risk-map=""
       onPointerDown={markPointer}
       onPointerMove={markPointer}
       onPointerLeave={sliderProps.onPointerLeave}
@@ -236,9 +235,10 @@ export function RiskMap<Across extends number, Up extends number>({
               shown.point.popover !== undefined
             ) {
               event.preventDefault();
-              document
-                .getElementById(shown.point.popover)
-                ?.showPopover({ source: event.currentTarget });
+              openPopoverBeside(
+                shown.point.popover,
+                pointButton(event.currentTarget, shown.point.popover),
+              );
             }
           }
         }}
@@ -255,7 +255,9 @@ export function RiskMap<Across extends number, Up extends number>({
         <div ref={areaRef} className={styles["area"]}>
           {drawing}
           {active !== undefined && (
-            <MapTip drawn={active} coloredValues={coloredValues} />
+            <MapTip drawn={active} coloredValues={coloredValues}>
+              {pointNote?.(active.point.key)}
+            </MapTip>
           )}
         </div>
       </div>

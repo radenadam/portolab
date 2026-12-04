@@ -6,7 +6,8 @@ import { smallestOrderLots } from "~/units/lots";
 import { CompanyTile } from "~/features/market-data/stock-name";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { data, Link, useNavigate } from "react-router";
+import { data, Link, useLocation, useNavigate } from "react-router";
+import { readImpactAxis } from "./read-impact-axis";
 import { databaseContext } from "~/database/database.server";
 import { stockPath } from "~/features/market-data/stock-path";
 import { trackedStockCodes } from "~/features/market-data/tracked-instruments";
@@ -33,7 +34,8 @@ import type { OrderId } from "./trading.schema";
 import type { Route } from "./+types/ticket-page";
 import styles from "./ticket.module.css";
 import { ticketContextSearch } from "./ticket-context-search";
-import { readImpactSelection } from "./read-impact-selection.server";
+import { ticketBlock } from "./ticket-block";
+import { orderFailureStatus } from "./order-failure-status";
 
 function ticketAddress(params: { code: string; side: string }) {
   const code = parseStockCode(params.code, "code", trackedStockCodes);
@@ -51,7 +53,6 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
     classId: params.classId,
     now,
   });
-  const selection = readImpactSelection(url);
   const ticket = readTicket(context.get(databaseContext), portfolio, {
     code,
     now,
@@ -105,7 +106,6 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
       code,
       side,
       ticket,
-      selection,
       fields,
       order,
       now,
@@ -115,24 +115,28 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
       search: ticketContextSearch(url.searchParams),
     },
     {
-      status:
-        selection.fields !== undefined
-          ? 400
-          : ticketStatus(ticket, {
-              invalid: parsed?.ok === false,
-              isLimit: fields.priceKind === "limit",
-            }),
+      status: ticketStatus(ticket, {
+        side,
+        priceKind: fields.priceKind,
+        invalid: parsed?.ok === false,
+        hasOrder: order !== undefined,
+      }),
     },
   );
 }
 
 function ticketStatus(
   ticket: ReturnType<typeof readTicket>,
-  { invalid, isLimit }: { invalid: boolean; isLimit: boolean },
+  selection: Parameters<typeof ticketBlock>[1] & {
+    invalid: boolean;
+    hasOrder: boolean;
+  },
 ): number {
+  if (selection.hasOrder) return 200;
   if (!ticket.day.ok || ticket.quote === undefined) return 503;
-  if (isLimit && ticket.range?.ok === false) return 503;
-  return invalid ? 400 : 200;
+  const block = ticketBlock(ticket, selection);
+  if (block !== undefined) return orderFailureStatus(block);
+  return selection.invalid ? 400 : 200;
 }
 
 export function meta({ loaderData }: Route.MetaArgs): Route.MetaDescriptors {
@@ -175,6 +179,7 @@ export default function TicketPage({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sideRef = useRef(side);
   const navigate = useNavigate();
+  const location = useLocation();
   useEffect(() => {
     sideRef.current = side;
   }, [side]);
@@ -204,6 +209,8 @@ export default function TicketPage({
       for (const popover of popovers) popover.showPopover();
       if (focused instanceof HTMLElement && dialog.contains(focused))
         focused.focus({ preventScroll: true });
+      // A sheet takes the focus itself instead of its first control, so the close mark shows no ring before the reader has done anything.
+      else if (narrow.matches) dialog.focus({ preventScroll: true });
     };
     resize();
     narrow.addEventListener("change", resize);
@@ -223,6 +230,7 @@ export default function TicketPage({
         open
         ref={dialogRef}
         className={styles["ticket"]}
+        tabIndex={-1}
         aria-labelledby="ticket-title"
         data-side={side}
         onCancel={(event) => {
@@ -276,7 +284,7 @@ export default function TicketPage({
             rejection={actionData?.rejection}
             limitSteps={actionData?.limitSteps}
             restoreDraft={actionData === undefined && loaderData.restoreDraft}
-            impactAxis={loaderData.selection.axis}
+            impactAxis={readImpactAxis(location.search)}
           />
         ) : (
           <TicketDone

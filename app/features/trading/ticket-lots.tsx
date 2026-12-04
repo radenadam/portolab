@@ -75,20 +75,24 @@ export function TicketLots({
       </div>
       <div className={styles["between"]}>
         <div className={styles["chips"]}>
-          {([0.25, 0.5, 1] as const).map((fraction) => (
-            <TicketDraftLink
-              key={fraction}
-              draft={draft}
-              name="lots"
-              value={formatNumber(draft.quickLots(fraction))}
-              label={
-                fraction === 1
-                  ? m.trading_ticket_max_label()
-                  : formatPercent(fraction)
-              }
-              className={styles["chip"]}
-            />
-          ))}
+          {([0.25, 0.5, 1] as const).map((fraction) => {
+            const size = draft.quickLots(fraction);
+            if (size < smallestOrderLots) return null;
+            return (
+              <TicketDraftLink
+                key={fraction}
+                draft={draft}
+                name="lots"
+                value={formatNumber(size)}
+                label={
+                  fraction === 1
+                    ? m.trading_ticket_max_label()
+                    : formatPercent(fraction)
+                }
+                className={styles["chip"]}
+              />
+            );
+          })}
         </div>
         <span id="ticket-lots-hint" className={styles["muted"]}>
           {count !== undefined && (

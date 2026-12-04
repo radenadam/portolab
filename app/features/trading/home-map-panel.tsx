@@ -5,10 +5,12 @@ import {
   portfolioKindForReader,
 } from "./text-for-reader";
 import type { PortfolioReader } from "./text-for-reader";
-import type { HomeMapView } from "./parse-home-map-view";
+import { readHomeMapView } from "./read-home-map-view";
+import type { HomeMapView } from "./read-home-map-view";
 import { NumberText } from "~/number-text";
 import type { ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
+import { ViewLink } from "~/view-link";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { formatNumber } from "~/formatting";
 import { m } from "~/paraglide/messages.js";
@@ -35,13 +37,13 @@ export function HomeMapPanel({
   const path = (view: HomeMapView): string => {
     if (reader.kind === "owner") {
       const base = portfolioPath(classId, portfolioKind);
-      return view === "map" ? base : `${base}?view=${view}`;
+      return `${view === "map" ? base : `${base}?view=${view}`}#home-map-heading`;
     }
     const search = new URLSearchParams(location.search);
     search.set("view", view);
-    return `${location.pathname}?${search.toString()}`;
+    return `${location.pathname}?${search.toString()}#home-map-heading`;
   };
-  const view = welcome ? "map" : home.view;
+  const view = welcome ? "map" : readHomeMapView(location.search);
   const name = portfolioStudentName(reader);
   const insightData = homeInsightData(home);
   const insight = welcome
@@ -71,18 +73,18 @@ export function HomeMapPanel({
               className={styles["viewChoice"]}
               aria-label={m.trading_home_map_view_label()}
             >
-              <Link
+              <ViewLink
                 to={path("map")}
                 aria-current={view === "map" ? "page" : undefined}
               >
                 {m.trading_home_map_label()}
-              </Link>
-              <Link
+              </ViewLink>
+              <ViewLink
                 to={path("time")}
                 aria-current={view === "time" ? "page" : undefined}
               >
                 {m.trading_home_time_label()}
-              </Link>
+              </ViewLink>
             </nav>
           )}
         </div>

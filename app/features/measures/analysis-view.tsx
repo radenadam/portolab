@@ -7,7 +7,7 @@ import { portfolioStudentName } from "~/features/trading/text-for-reader";
 import type { PortfolioReader } from "~/features/trading/text-for-reader";
 import { NumberText } from "~/number-text";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { ConceptCard } from "~/concept-card";
 import { ConceptLesson } from "~/features/learning/concept-lesson";
@@ -17,12 +17,13 @@ import { holdingQuoteFailureText } from "~/features/trading/holding-quote-failur
 import type { PortfolioReport } from "~/features/trading/read-portfolio-report.server";
 import { formatPercent } from "~/formatting";
 import { m } from "~/paraglide/messages.js";
-import { Popover, PopoverButton } from "~/popover";
+import { Popover } from "~/popover";
 import type { Result } from "~/result";
-import { analysisDataId } from "./analysis-calculation";
+import { analysisDataId } from "./analysis-data-return";
+import { AnalysisDataLink } from "./analysis-data-link";
 import { DiversificationCalculation } from "./diversification-calculation";
 import { AnalysisMapPanel } from "./analysis-map-panel";
-import type { AnalysisAxis } from "./analysis-axes";
+import { readAnalysisAxisChoice } from "./parse-analysis-axis";
 import {
   AnalysisMeasures,
   analysisMeasures,
@@ -33,6 +34,8 @@ import { AnalysisPointCalculations } from "./analysis-point-calculations";
 import { explainPortfolioMeasures } from "./explain-portfolio-measures";
 import { RiskFree } from "./formulas";
 import { RiskFreeFormula } from "./capm-formulas";
+import { riskFreeFormulaText } from "./formula-texts";
+import { ExplainedFormula } from "~/math-notation";
 import { measureConcept } from "./measure-concept";
 import type { MarketSummary } from "./measure-summaries";
 import type { StoredMeasureFailure } from "./measure-stored.server";
@@ -51,7 +54,6 @@ import { analysisHoldings } from "./analysis-holdings";
 import { MarketSection } from "./market-section";
 import { marketIndex } from "~/features/market-data/tracked-instruments";
 import { attemptForCodes } from "~/features/market-data/quote-failure-text";
-import { OtherQuoteTimes } from "~/features/market-data/other-quote-times";
 import { holdingQuoteTimes } from "~/features/trading/value-portfolio";
 import { sharedQuoteTime } from "~/features/market-data/shared-quote-time";
 import { SharedQuoteTimeNotice } from "~/features/market-data/shared-quote-time-notice";
@@ -63,7 +65,6 @@ export function AnalysisView({
   marketLine,
   market: latestMarket,
   stocks,
-  axis,
   now,
   source,
   firstSessionDate,
@@ -77,7 +78,6 @@ export function AnalysisView({
   marketLine: Result<StudentLine, StoredMeasureFailure>;
   market: MarketSummary | undefined;
   stocks: StockRow[];
-  axis: AnalysisAxis;
   now: Date;
   source: PriceSourceDescription;
   firstSessionDate: string | null;
@@ -85,6 +85,7 @@ export function AnalysisView({
   showData: boolean;
   showTitle?: boolean;
 }): ReactNode {
+  const axis = readAnalysisAxisChoice(useLocation().search);
   const studentName = portfolioStudentName(reader);
   const explained = explainPortfolioMeasures(measures, reader);
   const portfolio = explained.ok ? explained.value : undefined;
@@ -153,9 +154,7 @@ export function AnalysisView({
                 {m.measures_analysis_market_link()}
               </Link>
             )}
-            <PopoverButton popover={analysisDataId} className={styles["link"]}>
-              {m.measures_analysis_data_label()}
-            </PopoverButton>
+            <AnalysisDataLink />
           </section>
         )}
       </div>
@@ -181,32 +180,30 @@ export function AnalysisView({
         firstSessionDate={firstSessionDate}
         reader={reader}
       />
-      <Popover
-        id={analysisDataId}
-        label={m.measures_analysis_data_label()}
-        placement="belowEnd"
-        className={showData ? styles["returnedData"] : undefined}
-      >
-        <div className={styles["data"]}>
-          <h2>{m.measures_analysis_data_label()}</h2>
+      {/* The data and the method behind every measure close the page as a part that opens, because they are a reference for checking a number, not something to read first. A link to the part opens it. */}
+      <details className={styles["dataSection"]} open={showData}>
+        <summary>{m.measures_analysis_data_label()}</summary>
+        <div id={analysisDataId} className={styles["data"]}>
           <MethodNotice />
           <PortfolioMeasuresView
             report={measures}
             reader={reader}
             quoteFailure={quoteFailure}
             source={source}
+            quoteTimes={holdingQuoteTimes(report.valuation.holdings)}
           />
           <StudentMarketLine marketLine={marketLine} reader={reader} />
           <h2>{m.measures_stocks_title()}</h2>
           <StockTable classId={classId} stocks={stocks} />
         </div>
-      </Popover>
+      </details>
       {portfolio !== undefined && (
         <DiversificationCalculation portfolio={portfolio} />
       )}
       <AnalysisPointCalculations holdings={holdings} />
       {market !== undefined && (
         <Popover
+          kind="card"
           id="analysis-market"
           label={marketIndex.code}
           placement="belowEnd"
@@ -251,7 +248,7 @@ function AnalysisHeader({
               monthly: formatPercent(market.riskFreeRate.value, "three"),
               annual: formatPercent(market.riskFreeRate.inputs.annualRate),
             })}
-          </NumberText>{" "}
+          </NumberText>
           <ConceptCard
             title={m.measures_risk_free_rate_label()}
             meaning={riskFreeConcept.meaning}
@@ -262,7 +259,11 @@ function AnalysisHeader({
                 </NumberText>
               </strong>
             }
-            calculation={<RiskFreeFormula rate={market.riskFreeRate} />}
+            calculation={
+              <ExplainedFormula text={riskFreeFormulaText()}>
+                <RiskFreeFormula rate={market.riskFreeRate} />
+              </ExplainedFormula>
+            }
             lesson={<ConceptLesson termId={riskFreeConcept.termId} />}
           />
         </div>
@@ -270,11 +271,6 @@ function AnalysisHeader({
       {sharedTime !== undefined && (
         <div className={styles["prices"]}>
           <SharedQuoteTimeNotice moment={sharedTime} />
-          <OtherQuoteTimes
-            quotes={quotes}
-            sharedTime={sharedTime}
-            className={styles["otherPrices"]}
-          />
         </div>
       )}
     </header>

@@ -11,6 +11,7 @@ import { captureScreens } from "./capture-screens.ts";
 import { expectAccessibleScreen } from "./expect-accessible-screen.ts";
 import { expectLayout } from "./expect-layout.ts";
 import { holdClientScripts } from "./hold-client-scripts.ts";
+import { newDevice } from "./new-device.ts";
 import { openAsNewStudent } from "./open-as-new-student.ts";
 import { storeTestHolding } from "./store-test-holding.ts";
 
@@ -22,11 +23,10 @@ const texts: Record<
     group: string;
     stock: string;
     sector: string;
-    cell: string;
-    pair: string;
     reverseCell: string;
     reversePair: string;
     risk: string;
+    riskValue: string;
     calculate: string;
     cash: string;
     cashLabel: string;
@@ -45,11 +45,10 @@ const texts: Record<
     group: "Kelompokkan alokasi",
     stock: "Saham",
     sector: "Sektor",
-    cell: "BBCA dan TLKM: korelasi 0,50. Lihat perhitungan.",
-    pair: "Korelasi BBCA dan TLKM",
     reverseCell: "TLKM dan BBCA: korelasi 0,50. Lihat perhitungan.",
     reversePair: "Korelasi TLKM dan BBCA",
     risk: "Kontribusi risiko BBCA",
+    riskValue: "57,76%",
     calculate: "Lihat perhitungan",
     cash: "Kas 20,0% tidak menyumbang risiko.",
     weights: ["50,0%", "30,0%", "20,0%"],
@@ -82,11 +81,10 @@ const texts: Record<
     group: "Group allocation",
     stock: "Stock",
     sector: "Sector",
-    cell: "BBCA and TLKM: correlation 0.50. View calculation.",
-    pair: "Correlation of BBCA and TLKM",
     reverseCell: "TLKM and BBCA: correlation 0.50. View calculation.",
     reversePair: "Correlation of TLKM and BBCA",
     risk: "Risk contribution of BBCA",
+    riskValue: "57.76%",
     calculate: "View calculation",
     cash: "Cash of 20.0% contributes no risk.",
     weights: ["50.0%", "30.0%", "20.0%"],
@@ -151,9 +149,7 @@ for (const locale of locales) {
       await allocation
         .getByRole("link", { name: text.stock, exact: true })
         .click();
-      await expect(page).toHaveURL(
-        `${classPath}/analysis?allocation=stock#analysis-allocation`,
-      );
+      await expect(page).toHaveURL(`${classPath}/analysis?allocation=stock`);
       await expect(
         allocation.locator('[data-layout="rows"] > div > span'),
       ).toHaveText(["BBCA", "TLKM", text.cashLabel]);
@@ -186,14 +182,20 @@ for (const locale of locales) {
         allocation.getByRole("link", { name: text.stock, exact: true }),
       ).toHaveAttribute("aria-current", "true");
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: text.cell, exact: true }).click();
-      const pair = page.getByRole("dialog", { name: text.pair, exact: true });
+      await page
+        .getByRole("button", { name: text.reverseCell, exact: true })
+        .click();
+      const pair = page.getByRole("dialog", {
+        name: text.reversePair,
+        exact: true,
+      });
       await expect(pair).toContainText("CORREL");
       await expectLayout(page);
       await page.keyboard.press("Escape");
       await page.locator('button[popovertarget="analysis-risk-BBCA"]').click();
       const risk = page.getByRole("dialog", { name: text.risk, exact: true });
-      await expect(risk).toContainText("SUMPRODUCT");
+      await expect(risk.locator("math mfrac").last()).toBeVisible();
+      await expect(risk.locator("strong").first()).toHaveText(text.riskValue);
       await expectLayout(page);
       await page.keyboard.press("Escape");
       await expect(page.getByText(text.cash, { exact: true })).toBeVisible();
@@ -231,6 +233,60 @@ for (const locale of locales) {
     }
   });
 
+  test(`changes the allocation in place once JavaScript runs, and returns to it through the fragment before, in ${languageNames[locale]}`, async ({
+    page,
+    browser,
+  }) => {
+    const { lecturer, classPath } = await openAsNewStudent(page, browser, {
+      locale,
+      path: "/analysis",
+      givePortfolio,
+    });
+    const plain = await newDevice(browser, locale, {
+      javaScriptEnabled: false,
+      sessionFrom: page,
+    });
+    try {
+      await page.waitForFunction(() => "__reactRouterDataRouter" in window);
+      const allocation = page.getByRole("region", {
+        name: text.allocation,
+        exact: true,
+      });
+      const choice = allocation.getByRole("link", {
+        name: text.stock,
+        exact: true,
+      });
+      await choice.scrollIntoViewIfNeeded();
+      const before = await page.evaluate(() => ({
+        scroll: window.scrollY,
+        entries: history.length,
+      }));
+      await choice.click();
+      // A choice of a view changes the part in place: the address loses the fragment, the scroll stays, and the history keeps one entry for the screen.
+      await expect(page).toHaveURL(`${classPath}/analysis?allocation=stock`);
+      await expect(choice).toHaveAttribute("aria-current", "true");
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeCloseTo(before.scroll, 0);
+      expect(await page.evaluate(() => history.length)).toBe(before.entries);
+
+      await plain.goto(`${classPath}/analysis`);
+      await plain
+        .getByRole("region", { name: text.allocation, exact: true })
+        .getByRole("link", { name: text.stock, exact: true })
+        .click();
+      await expect(plain).toHaveURL(
+        `${classPath}/analysis?allocation=stock#analysis-allocation`,
+      );
+      await expect(
+        plain.getByRole("region", { name: text.allocation, exact: true }),
+      ).toBeInViewport();
+    } finally {
+      await plain.context().close();
+      await lecturer.context().close();
+    }
+  });
+
   test(`keeps native analysis calculations and allocation through hydration in ${languageNames[locale]}`, async ({
     page,
     browser,
@@ -252,15 +308,6 @@ for (const locale of locales) {
           await expect(
             allocation.getByRole("link", { name: text.stock, exact: true }),
           ).toHaveAttribute("aria-current", "true");
-          await page
-            .getByRole("button", { name: text.cell, exact: true })
-            .click();
-          const pair = page.getByRole("dialog", {
-            name: text.pair,
-            exact: true,
-          });
-          await expect(pair).toBeVisible();
-          await page.keyboard.press("Escape");
           await page
             .getByRole("button", { name: text.reverseCell, exact: true })
             .click();

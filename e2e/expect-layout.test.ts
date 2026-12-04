@@ -1,22 +1,31 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { setTimeout } from "node:timers/promises";
-import { contentWidthToken, layoutProblems } from "./expect-layout.ts";
+import {
+  contentWidthToken,
+  layoutProblems,
+  openedPartProblems,
+  openingFocusProblems,
+} from "./expect-layout.ts";
 
 // Each page sets its own width of content, narrower than the phone of the tests, so a rule is broken only where a page breaks it on purpose.
 const contentWidth = 200;
 
-/** Shows a page that holds the markup of a test, with the width of content as its token unless the test leaves the token out. */
+/** Shows a page that holds the markup of a test, with the width of content as its token and the room of a scroll bar unless the test leaves them out. */
 async function showPage(
   page: Page,
   body: string,
-  { hasToken = true }: { hasToken?: boolean } = {},
+  {
+    hasToken = true,
+    hasGutter = true,
+  }: { hasToken?: boolean; hasGutter?: boolean } = {},
 ): Promise<void> {
   const token = hasToken
     ? `:root { ${contentWidthToken}: ${String(contentWidth)}px; }`
     : "";
+  const gutter = hasGutter ? ":root { scrollbar-gutter: stable; }" : "";
   await page.setContent(
-    `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${token} body { margin: 0; font: 14px sans-serif; } * { box-sizing: border-box; } .card { background: #eee; }</style></head><body>${body}</body></html>`,
+    `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${token} ${gutter} body { margin: 0; font: 14px sans-serif; } * { box-sizing: border-box; } .card { background: #eee; }</style></head><body>${body}</body></html>`,
   );
 }
 
@@ -168,6 +177,18 @@ test("rejects a page that scrolls sideways", async ({ page }) => {
   ]);
 });
 
+test("rejects a page that gives the room of its scroll bar to its content when it does not scroll", async ({
+  page,
+}) => {
+  await showPage(page, "<p>Jadwal kuliah</p>", { hasGutter: false });
+  expect(await layoutProblems(page)).toEqual([
+    {
+      rule: "gutter",
+      text: 'The page keeps no room for its scroll bar, because the scrollbar-gutter of its root is "auto", so its top bar changes its width between a page that scrolls and one that does not.',
+    },
+  ]);
+});
+
 test("rejects content wider than the token of the width of content", async ({
   page,
 }) => {
@@ -247,6 +268,30 @@ test("rejects a column that stretches while its cards end early", async ({
       text: `The columns <div> "A" and <section> "B" of <div> "A B" end 40 pixels apart.`,
     },
   ]);
+});
+
+test("accepts a column whose shorter panel stays in view while the page scrolls, and rejects the same panel when it does not stick", async ({
+  page,
+}) => {
+  for (const position of ["sticky", "static"]) {
+    await showPage(
+      page,
+      `<div data-layout="columns" style="display: grid; grid-template-columns: 1fr 1fr; align-items: stretch">
+        <section class="card" style="height: 100px">A</section>
+        <div style="display: flex"><section class="card" style="height: 60px; align-self: flex-start; position: ${position}; top: 0">B</section></div>
+      </div>`,
+    );
+    expect(await layoutProblems(page), position).toEqual(
+      position === "sticky"
+        ? []
+        : [
+            {
+              rule: "columns",
+              text: `The columns <section> "A" and <div> "B" of <div> "A B" end 40 pixels apart.`,
+            },
+          ],
+    );
+  }
 });
 
 test("accepts columns that stand one above the other", async ({ page }) => {
@@ -571,6 +616,45 @@ test("rejects tables with the same columns side by side whose columns start apar
   ]);
 });
 
+test("compares tables within their own open overlay", async ({ page }) => {
+  await showPage(
+    page,
+    twoTables("", ["BBCA"]) +
+      '<div id="values" popover>' +
+      twoTables("", ["BBCAWWWW"]) +
+      "</div>",
+  );
+  await page.locator("#values").evaluate((popover: HTMLElement) => {
+    popover.showPopover();
+  });
+  await expect(page.locator("#values table")).toBeVisible();
+  expect(await spreadOf(page, "th:nth-child(2)", "left")).toBeGreaterThan(1);
+  expect(await layoutProblems(page)).toEqual([]);
+  await page.locator("#values").evaluate(
+    (popover, table) => {
+      popover.insertAdjacentHTML("beforeend", table);
+    },
+    twoTables("", ["BBCA"]),
+  );
+  expect(await layoutProblems(page)).toMatchObject([{ rule: "tables" }]);
+});
+
+test("checks the alignment of table columns after opening their details", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    twoTables("", ["BBCA"]) +
+      "<details><summary>Values</summary>" +
+      twoTables("", ["BBCAWWWW"]) +
+      "</details>",
+  );
+  await expect(page.locator("details table")).toBeHidden();
+  expect(await layoutProblems(page)).toEqual([]);
+  await page.getByText("Values", { exact: true }).click();
+  expect(await layoutProblems(page)).toMatchObject([{ rule: "tables" }]);
+});
+
 test("accepts tables with other columns whose columns stand apart", async ({
   page,
 }) => {
@@ -597,6 +681,32 @@ test("rejects a cell that holds more than its column shows", async ({
   ]);
 });
 
+test("rejects a time zone wrapped after a protected date and clock", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="width: min-content"><span data-number style="white-space: nowrap">Nov 18, 2026, 10:15 PM</span> WIB</p>',
+  );
+  expect(await layoutProblems(page)).toContainEqual({
+    rule: "numbers",
+    text: 'The number "Nov 18, 2026, 10:15 PM WIB" in <p> "Nov 18, 2026, 10:15 PM WIB" breaks across lines.',
+  });
+});
+
+test("rejects a clipped cell child that extends over a sibling column", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<table style="display: block"><tbody style="display: block"><tr style="display: grid; grid-template-columns: 70px 90px"><td style="overflow:hidden"><div style="width: 90px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">Bank Central Asia Tbk</div></td><td>123</td></tr></tbody></table>',
+  );
+  expect(await layoutProblems(page)).toContainEqual({
+    rule: "cells",
+    text: 'The cell <td> "Bank Central Asia Tbk" holds more than its column shows.',
+  });
+});
+
 for (const [name, text, visible] of [
   ["digits", "498.000.000.000", "498.000.000.000"],
   ["currency", "Rp 498.000.000.000", "Rp 498.000.000.000"],
@@ -613,6 +723,13 @@ for (const [name, text, visible] of [
     '<span aria-hidden="true">▲ </span>+Rp 3.259.000.000',
     "▲ +Rp 3.259.000.000",
   ],
+  ["date", "18 Nov 2026, 22.15 WIB", "18 Nov 2026, 22.15 WIB"],
+  [
+    "date in English",
+    "Nov 18, 2026, 10:15 PM WIB",
+    "Nov 18, 2026, 10:15 PM WIB",
+  ],
+  ["time of day", "22.15 WIB", "22.15 WIB"],
 ] as const) {
   test(`rejects a number that breaks at its ${name}`, async ({ page }) => {
     await showPage(
@@ -627,7 +744,9 @@ for (const [name, text, visible] of [
           parseFloat(getComputedStyle(element).fontSize),
       );
     expect(heightInTextSizes).toBeGreaterThan(2);
-    expect(await layoutProblems(page)).toEqual([
+    expect(
+      (await layoutProblems(page)).filter(({ rule }) => rule === "numbers"),
+    ).toEqual([
       {
         rule: "numbers",
         text: `The number "${visible}" in <p> "${visible}" breaks across lines.`,
@@ -674,4 +793,126 @@ test("still rejects a broken quantity beside a wrapping digit-only name", async 
   const problems = await layoutProblems(page);
   expect(problems.filter(({ rule }) => rule === "numbers")).toHaveLength(1);
   expect(problems[0]?.text).toContain('The number "Rp 498.000.000.000"');
+});
+
+test("rejects the code of a stock that breaks inside, and accepts codes that wrap as words", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="width: 20px; overflow-wrap: anywhere">ANTM</p><p style="width: 60px">Saham ANTM dan BBCA</p>',
+  );
+  expect(await layoutProblems(page)).toEqual([
+    { rule: "codes", text: 'The code "ANTM" in <p> "ANTM" breaks inside.' },
+  ]);
+});
+
+test("rejects a question mark that stands on a line apart from the word before it", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<div style="display: flex; flex-direction: column"><span>Imbal hasil harapan</span><button type="button" aria-label="Apa itu Imbal hasil harapan?">?</button></div>',
+  );
+  expect(await layoutProblems(page)).toEqual([
+    {
+      rule: "help",
+      text: 'The "?" of Apa itu Imbal hasil harapan? stands on a line apart from the word before it.',
+    },
+  ]);
+});
+
+test("accepts a question mark that a slot binds to the word before it at every width", async ({
+  page,
+}) => {
+  for (const width of [90, 120, 150, 180]) {
+    await showPage(
+      page,
+      `<p style="width: ${String(width)}px">Semua ukuran per bulan dari BI-Rate 5,75%.<span style="white-space: nowrap">⁠<button type="button" style="display: inline-grid; width: 20px; padding: 0">?</button></span></p>`,
+    );
+    expect(await layoutProblems(page)).toEqual([]);
+  }
+});
+
+test("rejects a page that opens with a focus ring on a control, and accepts one whose dialog takes the focus itself", async ({
+  page,
+}) => {
+  await page.setContent(
+    '<!doctype html><html><head><style>:focus-visible { outline: 2px solid blue; } dialog:focus-visible { outline: none; }</style></head><body><dialog open tabindex="-1"><a href="#close">×</a></dialog><script>document.querySelector("a").focus();</script></body></html>',
+  );
+  expect(await openingFocusProblems(page)).toEqual([
+    {
+      rule: "focus",
+      text: 'The page opens with a focus ring on <a href="#close"> before the reader has done anything.',
+    },
+  ]);
+  await page.setContent(
+    '<!doctype html><html><head><style>:focus-visible { outline: 2px solid blue; } dialog:focus-visible { outline: none; }</style></head><body><dialog open tabindex="-1"><a href="#close">×</a></dialog><script>document.querySelector("dialog").focus();</script></body></html>',
+  );
+  expect(await openingFocusProblems(page)).toEqual([]);
+});
+
+test("rejects a word of a label that breaks inside, and accepts a name that wraps anywhere and words that wrap at a hyphen or a slash", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="display: flex; width: 120px"><span style="overflow-wrap: anywhere">Pesanan terakhir</span><span style="white-space: nowrap">18 Nov 2026, 15.48</span></p><p style="width: 60px; overflow-wrap: anywhere"><span data-text-value="">Kinasihwijayakusuma</span></p><p style="width: 70px">Untung-rugi beta/risiko</p>',
+  );
+  expect(
+    (await layoutProblems(page)).filter(({ rule }) => rule === "words"),
+  ).toEqual([
+    {
+      rule: "words",
+      text: 'The word "Pesanan" in <span> "Pesanan terakhir" breaks across lines.',
+    },
+    {
+      rule: "words",
+      text: 'The word "terakhir" in <span> "Pesanan terakhir" breaks across lines.',
+    },
+  ]);
+});
+
+test("accepts a value that moves below its label instead of breaking the label", async ({
+  page,
+}) => {
+  await showPage(
+    page,
+    '<p style="display: flex; flex-wrap: wrap; width: 120px"><span style="overflow-wrap: anywhere">Pesanan terakhir</span><span style="margin-inline-start: auto; white-space: nowrap">18 Nov 2026, 15.48</span></p>',
+  );
+  expect(await layoutProblems(page)).toEqual([]);
+});
+
+test("rejects a word that breaks in a popover, an opened section, or the tooltip of a stop of a chart, which the page hides as it loads", async ({
+  page,
+}) => {
+  const broken = (text: string) =>
+    `<span style="display: inline-block; width: 30px; overflow-wrap: anywhere">${text}</span>`;
+  await showPage(
+    page,
+    `<main><button type="button" popovertarget="card">?</button><div id="card" popover>${broken("Simpangan")}</div><details><summary>Tabel titik</summary>${broken("Volatilitas")}</details><div><div role="slider" tabindex="0" style="height: 20px" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"></div><p class="tip"></p></div></main><script>
+      const slider = document.querySelector("[role=slider]");
+      const tip = document.querySelector(".tip");
+      let stop = 0;
+      const show = () => { tip.innerHTML = stop === 2 ? '${broken("Terakhir")}' : "Beta"; slider.setAttribute("aria-valuenow", String(stop)); };
+      slider.addEventListener("keydown", (event) => {
+        if (event.key === "Home") stop = 0;
+        if (event.key === "ArrowRight") stop = Math.min(2, stop + 1);
+        if (event.key === "End") stop = 2;
+        show();
+      });
+    </script>`,
+  );
+  expect(await layoutProblems(page)).toEqual([]);
+  expect((await openedPartProblems(page)).map(({ text }) => text)).toEqual([
+    'The word "Simpangan" in <span> "Simpangan" breaks across lines.',
+    'The word "Volatilitas" in <span> "Volatilitas" breaks across lines.',
+    'The word "Terakhir" in <span> "Terakhir" breaks across lines.',
+  ]);
+  expect(
+    await page.evaluate(() => ({
+      open: document.querySelector("#card")?.matches(":popover-open"),
+      details: document.querySelector("details")?.open,
+    })),
+  ).toEqual({ open: false, details: false });
 });

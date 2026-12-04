@@ -1,13 +1,27 @@
-:where(.button) {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--size-touch-target);
-  height: var(--size-touch-target);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+@layer parts {
+  /* A screen sets the ink of an icon at rest through --icon-button-ink, so the ink of the hover below still wins. The button is round, so its focus ring circles the icon instead of drawing a box that the button never shows. */
+  :where(.button) {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--icon-button-ink, inherit);
+    font: inherit;
+  }
+
+  /* An icon button, such as a star or a close mark, turns its icon to ink under the pointer instead of drawing a box around it. */
+  .button:hover {
+    color: var(--color-ink);
+  }
+
+  /* An icon button that waits for the answer to its form never shows a box, unlike a button with a label. Its icon turns muted, and the pointer shows the wait. */
+  .button:disabled {
+    background: none;
+    color: var(--color-muted);
+  }
 }

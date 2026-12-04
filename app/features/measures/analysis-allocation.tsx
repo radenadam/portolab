@@ -1,12 +1,26 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
+import { ViewLink } from "~/view-link";
 import { ConceptCard } from "~/concept-card";
 import { ConceptLesson } from "~/features/learning/concept-lesson";
 import type { ConceptTermId } from "~/features/learning/concept-term-ids";
 import { recordsStepForReader } from "~/features/trading/text-for-reader";
 import type { PortfolioReader } from "~/features/trading/text-for-reader";
 import type { PortfolioValuation } from "~/features/trading/value-portfolio";
+import { holdingQuoteTimes } from "~/features/trading/value-portfolio";
+import { OtherQuoteTimes } from "~/features/market-data/other-quote-times";
+import { QuoteTime } from "~/features/market-data/quote-time";
+import { sharedQuoteTime } from "~/features/market-data/shared-quote-time";
 import { formatPercent, formatRupiah, formatList } from "~/formatting";
+import {
+  ConditionSeparator,
+  ExplainedFormula,
+  Formula,
+  Fraction,
+  MathNumber,
+  Operator,
+  Variable,
+} from "~/math-notation";
 import { NumberText } from "~/number-text";
 import { m } from "~/paraglide/messages.js";
 import { parseChoice } from "~/value-parsers";
@@ -39,7 +53,8 @@ export function AnalysisAllocation({
   const allocation = analysisAllocationRows(valuation, group);
   const rows = allocation.kind === "valued" ? allocation.rows : [];
   const notice = allocationNotice(allocation, reader);
-  const maximum = Math.max(...rows.map((row) => row.weight));
+  const quotes = holdingQuoteTimes(valuation.holdings);
+  const sharedTime = sharedQuoteTime(quotes);
   const details: Record<
     AllocationGroup,
     { label: string; title: string; term: ConceptTermId }
@@ -58,10 +73,23 @@ export function AnalysisAllocation({
   const calculation =
     allocation.kind !== "valued" ? undefined : (
       <>
-        <p>
-          w<sub>i</sub> = V<sub>i</sub> / V<sub>p</sub>, V<sub>p</sub> ={" "}
-          <NumberText whole>{formatRupiah(allocation.total)}</NumberText>
-        </p>
+        <ExplainedFormula text={m.measures_weight_formula_notice()}>
+          <Formula
+            left={<Variable name="w" index="i" />}
+            right={
+              <>
+                <Fraction
+                  numerator={<Variable name="V" index="i" />}
+                  denominator={<Variable name="V" index="p" />}
+                />
+                <ConditionSeparator />
+                <Variable name="V" index="p" />
+                <Operator symbol="=" />
+                <MathNumber>{formatRupiah(allocation.total)}</MathNumber>
+              </>
+            }
+          />
+        </ExplainedFormula>
         <MeasureTable
           header={[
             details[group].label,
@@ -118,17 +146,13 @@ export function AnalysisAllocation({
             const parameters = new URLSearchParams(search);
             parameters.set("allocation", choice);
             return (
-              <Link
+              <ViewLink
                 key={choice}
-                to={{
-                  search: `?${parameters.toString()}`,
-                  hash: "#analysis-allocation",
-                }}
-                preventScrollReset
+                to={`?${parameters.toString()}#analysis-allocation`}
                 aria-current={group === choice ? "true" : undefined}
               >
                 <span>{details[choice].label}</span>
-              </Link>
+              </ViewLink>
             );
           })}
         </nav>
@@ -159,47 +183,91 @@ export function AnalysisAllocation({
               );
             })}
           </svg>
-          <div className={styles["allocationRows"]} data-layout="rows">
-            {rows.map((row) => (
-              <div key={row.key} className={styles["allocationRow"]}>
-                <span
-                  className={
-                    group === "stock" && row.key !== "cash"
-                      ? styles["stockName"]
-                      : undefined
-                  }
-                >
-                  {row.name}
-                </span>
-                <svg
-                  width="100%"
-                  height="100%"
-                  className={styles["bar"]}
-                  aria-hidden="true"
-                >
-                  <rect
+          <div className={styles["allocationViewport"]}>
+            <div className={styles["allocationRows"]} data-layout="rows">
+              {rows.map((row) => (
+                <div key={row.key} className={styles["allocationRow"]}>
+                  <span>
+                    <span
+                      className={
+                        group === "stock" && row.key !== "cash"
+                          ? styles["stockName"]
+                          : undefined
+                      }
+                    >
+                      {row.name}
+                    </span>
+                    <RowQuoteTimes
+                      group={group}
+                      quotes={quotes.filter((quote) =>
+                        row.codes.includes(quote.code),
+                      )}
+                      sharedTime={sharedTime}
+                    />
+                  </span>
+                  <svg
                     width="100%"
                     height="100%"
-                    className={styles["track"]}
-                  />
-                  <rect
-                    width={percentOf(plotFraction(row.weight / maximum))}
-                    height="100%"
-                    className={row.key === "cash" ? styles["cash"] : undefined}
-                  />
-                </svg>
-                <strong>
-                  <NumberText whole>
-                    {formatPercent(row.weight, "one")}
-                  </NumberText>
-                </strong>
-              </div>
-            ))}
+                    className={styles["bar"]}
+                    aria-hidden="true"
+                  >
+                    <rect
+                      width="100%"
+                      height="100%"
+                      className={styles["track"]}
+                    />
+                    {/* A weight fills its share of the whole track, and cash fills from the other end, as in the table of holdings. */}
+                    <rect
+                      x={
+                        row.key === "cash"
+                          ? percentOf(plotFraction(1 - row.weight))
+                          : undefined
+                      }
+                      width={percentOf(plotFraction(row.weight))}
+                      height="100%"
+                      className={
+                        row.key === "cash" ? styles["cash"] : undefined
+                      }
+                    />
+                  </svg>
+                  <strong>
+                    <NumberText whole>
+                      {formatPercent(row.weight, "one")}
+                    </NumberText>
+                  </strong>
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}
     </section>
   );
+}
+
+/** The times of the prices behind the weight of a row that differ from the time that Analisis states once: the time alone beside a stock, and the codes with each time beside a sector. */
+function RowQuoteTimes({
+  group,
+  quotes,
+  sharedTime,
+}: {
+  group: AllocationGroup;
+  quotes: readonly { code: string; quotedAt: Date }[];
+  sharedTime: Date | undefined;
+}): ReactNode {
+  switch (group) {
+    case "stock":
+      return quotes.map((quote) => (
+        <QuoteTime
+          key={quote.code}
+          quotedAt={quote.quotedAt}
+          sharedTime={sharedTime}
+          below
+        />
+      ));
+    case "sector":
+      return <OtherQuoteTimes quotes={quotes} sharedTime={sharedTime} />;
+  }
 }
 
 function allocationNotice(

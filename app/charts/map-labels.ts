@@ -1,6 +1,18 @@
-import { boxesOverlap, contains, distanceToBox, hitsLabel } from "./label-box";
-import type { LabelBox } from "./label-box";
-import { labelAscent, labelDescent, placesAroundMark } from "./label-places";
+import {
+  boxAround,
+  boxesOverlap,
+  centerOf,
+  contains,
+  crossesLine,
+  distanceToBox,
+  hitsLabel,
+  inkOf,
+  labelBoxOf,
+  valueShiftOf,
+  markRoom,
+} from "./label-box";
+import type { LabelBox, LabelledLine } from "./label-box";
+import { placesAroundMark } from "./label-places";
 import type { PlotPosition } from "./plot";
 
 /** Where a text starts, has its middle, or ends, at its position. */
@@ -32,7 +44,7 @@ interface PointLabel {
 
 /** The labels of a map, in the order in which they take their places. */
 export interface MapLabels {
-  /** The names of the portfolio and every holding, which keep a place where no place follows every rule, as decision 0035 sets. */
+  /** The names of the portfolio and every holding, which try more places and may stand nearer a different point. */
   kept: readonly PointLabel[];
   /** The fixed labels of the map, each with its places in order of preference. A label takes the first place that follows every rule, or it is left out. A label with a wide text, such as a corner that the references of decision 0028 name in full on a desktop, takes it in a plot wide enough for it. */
   lines: readonly {
@@ -54,42 +66,39 @@ export interface PlacedLabels {
   values: Set<string>;
 }
 
-// The outline and the small overhang beyond SVG text advances need room at every edge.
-const labelOutlineRoom = 0.25;
-// A label keeps a little room from a mark that is not its own.
-const markRoom = 0.08;
 // A label may reach a little below the plot, over the room above the texts of the marks of the axis.
 const bottomOverhang = 0.33;
 // Every wide text fills at most this share of the width of the plot, so the two corners of one row keep room between them, as the prototype of decision 0028 names its corners in full from a plot about 520 pixels wide.
 const wideTextShare = 0.4;
 // The gutter of the return marks can hold a kept name that has no place within the plot.
 export const keptNameRoom = 1.5;
-// Names keep their gap first and their link to their own point next, before they keep clear of other marks. A cost from ruleBroken on means a broken rule.
-const coverCost = 1000;
-const labelCoverCost = 1000000;
-const nearerCost = 10000;
+// A cost from ruleBroken on means a name reads as belonging to a different point.
+const nearerCost = 1000;
+// A kept name without a clear place beside its mark tries places these distances farther from its mark, each with the steps of placesAroundMark.
+const fartherRooms = [2.9, 5];
 const ruleBroken = 100;
 const costPerDistance = 0.01;
 
-// The share of the width of a label that lies before its anchor, and the share of the width of a value by which the anchor moves when the value joins its name. A value follows its name away from the mark of its point, so a name that ends before its mark keeps that end and the value cannot cover the mark.
-const anchorShares: Record<TextAnchor, { label: number; value: number }> = {
-  start: { label: 0, value: 0 },
-  middle: { label: 0.5, value: 0.5 },
-  end: { label: 1, value: 0 },
-};
-
-/** Places the labels of a map in a plot of a size in sizes of the text of the labels, as decision 0035 sets. A label of a point sits beside its mark, clear of every other mark, nearer to its own point than to any other point, and with a gap from every other label. A name of the portfolio or a holding keeps the place that breaks the fewest rules when none follows them all, and a name of another point without such a place is left out. Each fixed label takes the first of its places that clears every mark and every label placed before it. The portfolio and every holding come first, then the fixed labels, then the other names. */
+/** Places the labels of a map in a plot of a size in sizes of the text of the labels, as decisions 0035 and 0072 set. A label of a point sits beside its mark, clear of every mark and every line of data, nearer to its own point than to any other point, and with a gap from every other label. The names of the portfolio and its holdings may stand nearer to another point, and every name must keep the drawing clear. Each fixed label takes the first of its places that clears every mark, every line, and every label placed before it. The portfolio and every holding come first, then the fixed labels, then the other names. */
 export function placeMapLabels(
   labels: MapLabels,
   plot: {
     size: { width: number; height: number };
     marks: readonly LabelledMark[];
+    /** The lines of the drawing that a label keeps clear of, such as the security market line and the stems of points. */
+    lines?: readonly LabelledLine[];
     widthOf: (text: string) => number;
     /** A server estimate is a minimum size, so fixed labels must also clear marks and names as the plot grows. */
     canGrow?: boolean;
   },
 ): PlacedLabels {
-  const { size, marks, widthOf, canGrow = false } = plot;
+  const {
+    size,
+    marks,
+    lines: drawnLines = [],
+    widthOf,
+    canGrow = false,
+  } = plot;
   const placedBoxes: LabelBox[] = [];
   const points = new Map<string, LabelPlace>();
   const lines = new Map<string, LabelPlace>();
@@ -103,10 +112,11 @@ export function placeMapLabels(
     const width = widthOf(label.text);
     let best: { place: LabelPlace; box: LabelBox; cost: number } | undefined;
     const consider = (place: LabelPlace, leftRoom: number): void => {
-      const box = boxOf(place, width, size);
+      const box = labelBoxOf(place, width, size);
       const cost = costOf(box, mark, {
         size,
         marks,
+        lines: drawnLines,
         placedBoxes,
         leftRoom,
         canGrow,
@@ -119,15 +129,22 @@ export function placeMapLabels(
       consider(place, 0);
     }
     if (isKept && (best === undefined || best.cost >= ruleBroken)) {
-      // A large dot can leave no room between its edge and a neighbor. Its name can cross its own mark and use the gutter before it reads as another point's name.
-      for (const place of placesAroundMark(mark, markRoom)) {
-        const box = boxOf(place, width, size);
+      // A large dot can leave no room between its edge and a neighbor, so its name also tries the gutter beside the plot, places farther from its mark, and places nearer its mark before it reads as another point's name.
+      for (const place of [
+        ...placesAroundMark(mark),
+        ...fartherRooms.flatMap((room) =>
+          placesAroundMark(mark, mark.outerRadius + room),
+        ),
+        ...placesAroundMark(mark, markRoom),
+      ]) {
+        const box = labelBoxOf(place, width, size);
         const shift =
           Math.max(0, -keptNameRoom - box.left) -
           Math.max(0, box.right - size.width);
         consider({ ...place, dx: place.dx + shift }, keptNameRoom);
       }
     }
+    // Priority names may stand nearer a different point, but every name leaves the drawing clear.
     if (
       best !== undefined &&
       Number.isFinite(best.cost) &&
@@ -146,7 +163,7 @@ export function placeMapLabels(
   ): boolean => {
     const width = widthOf(text);
     for (const place of label.places) {
-      const box = { ...boxOf(place, width, size), fixed: true };
+      const box = { ...labelBoxOf(place, width, size), fixed: true };
       if (
         contains(size, box, { bottom: 0, left: 0 }) &&
         !marks.some((mark) =>
@@ -155,6 +172,9 @@ export function placeMapLabels(
             boxAround(mark, size, mark.selectionRadius),
             canGrow,
           ),
+        ) &&
+        !drawnLines.some((line) =>
+          crossesLine(inkOf(box), line, { ...size, canGrow }),
         ) &&
         !hitsLabel(box, placedBoxes, canGrow)
       ) {
@@ -191,7 +211,7 @@ export function placeMapLabels(
     wideLines,
     values: extendPointValues(
       labels,
-      { size, marks, widthOf, canGrow },
+      { size, marks, lines: drawnLines, widthOf, canGrow },
       { points, placedBoxes, markOf },
     ),
   };
@@ -202,6 +222,7 @@ function extendPointValues(
   plot: {
     size: { width: number; height: number };
     marks: readonly LabelledMark[];
+    lines: readonly LabelledLine[];
     widthOf: (text: string) => number;
     canGrow: boolean;
   },
@@ -211,7 +232,7 @@ function extendPointValues(
     markOf: Map<string, LabelledMark>;
   },
 ): Set<string> {
-  const { size, marks, widthOf } = plot;
+  const { size, marks, lines, widthOf } = plot;
   const { points, placedBoxes, markOf } = placement;
   const values = new Set<string>();
   for (const label of [...labels.kept, ...labels.others]) {
@@ -223,17 +244,18 @@ function extendPointValues(
     const fullWidth = widthOf(`${label.text} ${label.value}`);
     const fullPlace = {
       ...place,
-      dx: place.dx + (fullWidth - width) * anchorShares[place.anchor].value,
+      dx: place.dx + (fullWidth - width) * valueShiftOf(place.anchor),
     };
-    const original = boxOf(place, width, size);
+    const original = labelBoxOf(place, width, size);
     const withoutOwn = placedBoxes.filter(
       (box) => box.left !== original.left || box.top !== original.top,
     );
-    const box = boxOf(fullPlace, fullWidth, size);
+    const box = labelBoxOf(fullPlace, fullWidth, size);
     if (
       costOf(box, mark, {
         size,
         marks,
+        lines,
         placedBoxes: withoutOwn,
         leftRoom: keptNameRoom,
         canGrow: plot.canGrow,
@@ -253,80 +275,37 @@ function costOf(
   map: {
     size: { width: number; height: number };
     marks: readonly LabelledMark[];
+    lines: readonly LabelledLine[];
     placedBoxes: readonly LabelBox[];
     leftRoom: number;
     canGrow: boolean;
   },
 ): number {
-  const { size, marks, placedBoxes } = map;
+  const { size, marks, lines, placedBoxes } = map;
   if (!contains(size, box, { bottom: bottomOverhang, left: map.leftRoom })) {
     return Number.POSITIVE_INFINITY;
   }
   // The padding separates names, but only their letters decide which point they read as belonging to.
-  const ink = {
-    ...box,
-    left: box.left + labelOutlineRoom,
-    right: box.right - labelOutlineRoom,
-    top: box.top + labelOutlineRoom,
-    bottom: box.bottom - labelOutlineRoom,
-  };
+  const ink = inkOf(box);
   const ownDistance = distanceToBox(ink, centerOf(mark, size));
-  let cost = costPerDistance * ownDistance;
-  if (hitsLabel(box, placedBoxes, map.canGrow)) {
-    cost += labelCoverCost;
-  }
+  if (
+    hitsLabel(box, placedBoxes, map.canGrow) ||
+    lines.some((line) =>
+      crossesLine(ink, line, { ...size, canGrow: map.canGrow }),
+    ) ||
+    marks.some((other) =>
+      boxesOverlap(box, boxAround(other, size, other.selectionRadius)),
+    )
+  )
+    return Number.POSITIVE_INFINITY;
+  let nearerPoints = 0;
   for (const other of marks) {
-    if (other.key === mark.key) {
-      continue;
-    }
-    if (boxesOverlap(box, boxAround(other, size))) {
-      cost += coverCost;
-    }
-    if (distanceToBox(ink, centerOf(other, size)) <= ownDistance + markRoom) {
-      cost += nearerCost;
+    if (
+      other.key !== mark.key &&
+      distanceToBox(ink, centerOf(other, size)) <= ownDistance + markRoom
+    ) {
+      nearerPoints += 1;
     }
   }
-  return cost;
-}
-
-function boxOf(
-  place: LabelPlace,
-  width: number,
-  size: { width: number; height: number },
-): LabelBox {
-  const anchor = place.at.x * size.width + place.dx;
-  const baseline = place.at.y * size.height + place.dy;
-  const left = anchor - anchorShares[place.anchor].label * width;
-  return {
-    at: place.at,
-    fixed: false,
-    left: left - labelOutlineRoom,
-    right: left + width + labelOutlineRoom,
-    top: baseline - labelAscent - labelOutlineRoom,
-    bottom: baseline + labelDescent + labelOutlineRoom,
-  };
-}
-
-function centerOf(
-  mark: LabelledMark,
-  size: { width: number; height: number },
-): { x: number; y: number } {
-  return { x: mark.position.x * size.width, y: mark.position.y * size.height };
-}
-
-function boxAround(
-  mark: LabelledMark,
-  size: { width: number; height: number },
-  outerRadius = mark.outerRadius,
-): LabelBox {
-  const center = centerOf(mark, size);
-  const radius = outerRadius + markRoom;
-  return {
-    at: mark.position,
-    fixed: false,
-    left: center.x - radius,
-    right: center.x + radius,
-    top: center.y - radius,
-    bottom: center.y + radius,
-  };
+  return nearerPoints * nearerCost + costPerDistance * ownDistance;
 }

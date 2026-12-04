@@ -41,8 +41,9 @@ const drawOrder: Record<MarkKind, number> = {
 };
 
 // Every length around the plot is a multiple of the size of the text of its marks, so the map keeps its proportions when a reader enlarges the text.
-const tickBaseline = 1.5;
-const titleBaseline = 3;
+// Risk ticks must clear the outer ring of a point near the bottom of the plot.
+const tickBaseline = 2;
+const titleBaseline = 3.5;
 
 /** Maps with different subjects share axes and label placement. A hidden text lets the browser measure labels in the font that draws them. */
 export function MapDrawing({
@@ -74,6 +75,7 @@ export function MapDrawing({
           y1={percentOf(layout.market.position.y)}
           y2={percentOf(layout.market.position.y)}
           className={styles["level"]}
+          data-map-line=""
         />
       )}
       {layout.line !== undefined && (
@@ -83,6 +85,7 @@ export function MapDrawing({
           x2={percentOf(layout.line.end.x)}
           y2={percentOf(layout.line.end.y)}
           className={styles["line"]}
+          data-map-line=""
         />
       )}
       {spread}
@@ -99,6 +102,7 @@ export function MapDrawing({
                   ? styles["gainStem"]
                   : styles["lossStem"]
               }
+              data-map-line=""
             />
           )}
           {point.arrowTo !== undefined && (
@@ -117,9 +121,15 @@ export function MapDrawing({
           (first, second) => drawOrder[first.kind] - drawOrder[second.kind],
         )
         .map(({ point, kind, placed: mark }) => (
-          <Mark key={point.key} kind={kind} placed={mark} />
+          <Mark
+            key={point.key}
+            kind={kind}
+            placed={mark}
+            isActive={point.key === active?.point.key}
+          />
         ))}
-      {active !== undefined && (
+      {/* The mark of the reader draws a ring already, so that ring marks it when it is active, and the point shows one ring. */}
+      {active !== undefined && active.kind !== "own" && (
         <circle
           cx={percentOf(active.placed.position.x)}
           cy={percentOf(active.placed.position.y)}
@@ -226,9 +236,11 @@ function acrossTickClass(tick: {
 function Mark({
   kind,
   placed,
+  isActive,
 }: {
   kind: MarkKind;
   placed: PlacedMark;
+  isActive: boolean;
 }): ReactNode {
   const cx = percentOf(placed.position.x);
   const cy = percentOf(placed.position.y);
@@ -243,7 +255,7 @@ function Mark({
             cx={cx}
             cy={cy}
             r={emOf(placed.outerRadius)}
-            className={styles["ring"]}
+            className={isActive ? styles["active"] : styles["ring"]}
           />
           {dot(styles["own"])}
         </g>

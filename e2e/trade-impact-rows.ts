@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 type ImpactScope = Locator | Page;
 
-export function impactRowGroups(scope: ImpactScope): Locator {
+function impactRowGroups(scope: ImpactScope): Locator {
   return scope.locator("[data-impact-rows]");
 }
 

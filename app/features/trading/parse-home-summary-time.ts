@@ -9,7 +9,15 @@ import { homeSummaryTimeMaximumLength } from "./home-summary-time";
 export function parseHomeSummaryTime(
   value: unknown,
   source: string,
-  { joinedAt, now }: { joinedAt: Date; now: Date },
+  {
+    joinedAt,
+    now,
+    markWrittenValue = (written) => written,
+  }: {
+    joinedAt: Date;
+    now: Date;
+    markWrittenValue?: (written: string) => string;
+  },
 ): Result<Date, string> {
   if (value === null || value === undefined || value === "")
     return timeFailure(source, m.trading_home_since_missing_time_part());
@@ -38,7 +46,9 @@ export function parseHomeSummaryTime(
   )
     return timeFailure(
       source,
-      m.trading_home_since_invalid_time_part({ value: describeValue(text) }),
+      m.trading_home_since_invalid_time_part({
+        value: markWrittenValue(describeValue(text)),
+      }),
     );
   return succeed(moment);
 }

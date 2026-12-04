@@ -3,10 +3,15 @@ import type { Page } from "@playwright/test";
 import { expectAccessibleScreen } from "./expect-accessible-screen.ts";
 import { expectPageHeadings } from "./expect-page-headings.ts";
 import { languageNames } from "../app/language-names.ts";
-import { baseLocale, locales } from "../app/paraglide/runtime.js";
+import { baseLocale, cookieName, locales } from "../app/paraglide/runtime.js";
 import type { Locale } from "../app/paraglide/runtime.js";
 import { chooseLanguage } from "./choose-language.ts";
 import { isPhone, openLanguageMenu } from "./frame.ts";
+import { holdClientScripts } from "./hold-client-scripts.ts";
+import { studentOfNewClass } from "./student-of-new-class.ts";
+import { widestClassNames } from "./widest-class-names.ts";
+import { storeTestHolding } from "./store-test-holding.ts";
+import { bbcaHolding } from "./bbca-holding.ts";
 
 const texts: Record<
   Locale,
@@ -19,6 +24,7 @@ const texts: Record<
     switchLabel: string;
     signInTitle: string;
     joinLink: string;
+    changedLocale: Locale;
     notFoundTitle: string;
     notFoundBody: string;
     backHomeLink: string;
@@ -37,7 +43,8 @@ const texts: Record<
     ],
     switchLabel: "Bahasa",
     signInTitle: "Masuk",
-    joinLink: "Gabung ke kelas dengan kodenya",
+    joinLink: "Gabung ke kelas",
+    changedLocale: "en",
     notFoundTitle: "Halaman tidak ditemukan",
     notFoundBody:
       "Alamat ini tidak ada di Portolab. Periksa kembali alamatnya, atau kembali ke beranda.",
@@ -57,7 +64,8 @@ const texts: Record<
     ],
     switchLabel: "Language",
     signInTitle: "Sign in",
-    joinLink: "Join a class with its code",
+    joinLink: "Join a class",
+    changedLocale: "id",
     notFoundTitle: "Page not found",
     notFoundBody:
       "This address does not exist in Portolab. Check the address again, or go back to the home page.",
@@ -129,11 +137,46 @@ for (const locale of locales) {
       page.getByRole("button", { name: languageNames[locale] }),
     ).toHaveAttribute("aria-pressed", "true");
     await expectAccessibleScreen(page);
-    await page
-      .getByRole("main")
-      .getByRole("link", { name: text.joinLink })
+    await expect(page.locator('a[href="/join"]:visible')).toHaveCount(1);
+    await navigation
+      .getByRole("link", { name: text.joinLink, exact: true })
       .click();
     await expect(page).toHaveURL("/join");
+  });
+
+  test(`hydrates the class home in ${languageNames[locale]} after the language cookie changes`, async ({
+    page,
+    browser,
+  }) => {
+    const { student, classId, classPath } = await studentOfNewClass(
+      page,
+      browser,
+      {
+        locale,
+        ...widestClassNames,
+      },
+    );
+    storeTestHolding(classId, bbcaHolding);
+    await holdClientScripts(
+      student,
+      { address: classPath },
+      async (loadClient) => {
+        await expect(student.locator("html")).toHaveAttribute("lang", locale);
+        await student.context().addCookies([
+          {
+            name: cookieName,
+            value: text.changedLocale,
+            url: new URL(student.url()).origin,
+          },
+        ]);
+        await loadClient();
+        await student
+          .locator('main a[href$="?view=time#home-map-heading"]')
+          .click();
+        await expect(student).toHaveURL(`${classPath}?view=time`);
+        await expect(student.locator("html")).toHaveAttribute("lang", locale);
+      },
+    );
   });
 
   test(`shows the not found page for an unknown address in ${languageNames[locale]}`, async ({

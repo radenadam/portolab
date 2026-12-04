@@ -16,29 +16,26 @@ import { formatBeta, formatPercent } from "~/formatting";
 import { m } from "~/paraglide/messages.js";
 import styles from "./trade-impact.module.css";
 import { impactPointValues } from "./impact-point-values";
-import { ImpactChoices } from "./impact-choices";
+import { useLocation } from "react-router";
+import { pathWithQuery } from "~/path-with-query";
+import { ViewLink } from "~/view-link";
 
 export function ImpactMap({
   impact,
   code,
   labelledBy,
   axis = defaultAnalysisAxis,
-  anchor,
 }: {
   impact: TradeImpact;
   code: string;
   labelledBy: string;
   axis?: AnalysisAxis | undefined;
-  anchor: "impact" | "ticket-impact";
 }): ReactNode {
   const axisLabels: Record<AnalysisAxis, string> = {
     beta: m.trading_impact_beta_label(),
     risk: m.trading_impact_deviation_label(),
   };
-  const controlLabels: Record<typeof anchor, string> = {
-    impact: m.trading_impact_axis_label(),
-    "ticket-impact": m.trading_impact_ticket_axis_label(),
-  };
+  const location = useLocation();
   const values = impactPointValues(impact, code);
   type Point = (typeof values)[keyof typeof values];
   const graph = <Across extends number>(
@@ -118,22 +115,34 @@ export function ImpactMap({
   };
   return (
     <div className={styles["map"]}>
-      <RiskMapLegend
-        items={[
-          { kind: "before", name: m.trading_impact_before_label() },
-          { kind: "own", name: m.trading_impact_after_label() },
-          { kind: "held", name: code },
-          { kind: "market", name: marketIndex.code },
-        ]}
-      />
-      <ImpactChoices
-        choices={analysisAxes}
-        selected={axis}
-        label={controlLabels[anchor]}
-        name={(value) => axisLabels[value]}
-        field="impactAxis"
-        anchor={anchor}
-      />
+      <div className={styles["mapHead"]}>
+        <RiskMapLegend
+          items={[
+            { kind: "before", name: m.trading_impact_before_label() },
+            { kind: "own", name: m.trading_impact_after_label() },
+            { kind: "held", name: code },
+            { kind: "market", name: marketIndex.code },
+          ]}
+        />
+        <nav
+          className={styles["segments"]}
+          aria-label={m.trading_impact_ticket_axis_label()}
+        >
+          {analysisAxes.map((choice) => (
+            <ViewLink
+              key={choice}
+              to={
+                pathWithQuery(location.pathname + location.search, {
+                  impactAxis: choice,
+                }) + "#ticket-impact"
+              }
+              aria-current={axis === choice ? "true" : undefined}
+            >
+              {axisLabels[choice]}
+            </ViewLink>
+          ))}
+        </nav>
+      </div>
       {graphs[axis]()}
     </div>
   );

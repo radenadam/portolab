@@ -65,6 +65,11 @@
 0065-the-welcome-has-measured-shared-and-route-allowances.md
 0066-a-student-gives-an-optional-nim-for-each-class.md
 0067-shared-parts-have-measured-allowances.md
+0068-the-review-of-19-november-2026-changes-parts-of-the-screens.md
+0069-the-review-of-19-november-2026-has-measured-allowances.md
+0070-a-formula-is-mathml-that-the-browser-typesets.md
+0071-styles-take-their-order-from-cascade-layers.md
+0072-a-label-of-a-chart-covers-no-mark-line-or-label.md
 0073-the-reviewer-runs-on-sonnet-at-high-effort.md
 0074-the-reviewer-returns-to-opus-at-medium-effort.md
 0075-review-agents-read-the-change-themselves.md

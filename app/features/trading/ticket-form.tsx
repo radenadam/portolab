@@ -33,6 +33,7 @@ import type { Rupiah } from "~/units/rupiah";
 import type { AnalysisAxis } from "~/features/measures/analysis-axes";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { stockPath } from "~/features/market-data/stock-path";
+import { ticketBlock } from "./ticket-block";
 
 export function TicketForm({
   code,
@@ -98,7 +99,16 @@ function TicketFields(
   const { formRef, ...draft } = useTicketDraft(props);
   const { values, side, action, amounts, count, ticket } = draft;
   const { quote } = ticket;
-  const failure = ticketFailures(draft, props.rejection, props.portfolioKind);
+  const block = ticketBlock(ticket, {
+    side,
+    priceKind: values.priceKind,
+    count,
+  });
+  const failure = ticketFailures(draft, props.rejection);
+  const notice =
+    block === undefined
+      ? failure.general
+      : orderFailureText(block, props.portfolioKind);
   return (
     <Form
       ref={formRef}
@@ -108,7 +118,11 @@ function TicketFields(
       data-side={side}
       data-ticket-ready={isInBrowser}
     >
-      <input type="hidden" name="seenTotal" value={amounts?.total ?? ""} />
+      <input
+        type="hidden"
+        name="seenTotal"
+        value={block === undefined ? (amounts?.total ?? "") : ""}
+      />
       <div className={styles["phoneQuote"]}>
         <CompanyTile code={props.code} small />
         <strong>
@@ -128,9 +142,9 @@ function TicketFields(
           <NumberText>{ticket.quoteNotice}</NumberText>
         </p>
       )}
-      {failure.general !== undefined && (
+      {notice !== undefined && (
         <p role="alert" className={styles["issue"]}>
-          <NumberText>{failure.general}</NumberText>
+          <NumberText>{notice}</NumberText>
         </p>
       )}
       <nav className={styles["segments"]} aria-label={m.trading_side_label()}>
@@ -159,19 +173,23 @@ function TicketFields(
           );
         })}
       </nav>
-      <TicketKind draft={draft} />
+      <TicketKind draft={draft} canPlace={block === undefined} />
       <TicketPrice
         draft={draft}
         steps={draft.unchanged ? props.limitSteps : undefined}
       />
       <TicketLots draft={draft} rejection={failure.lots} />
-      <TicketBreakdown draft={draft} />
-      <TicketImpact
-        draft={draft}
-        code={props.code}
-        axis={props.impactAxis}
-        portfolioKind={props.portfolioKind}
-      />
+      {block === undefined && (
+        <>
+          <TicketBreakdown draft={draft} />
+          <TicketImpact
+            draft={draft}
+            code={props.code}
+            axis={props.impactAxis}
+            portfolioKind={props.portfolioKind}
+          />
+        </>
+      )}
       <section className={styles["section"]}>
         <label className={styles["label"]} htmlFor="ticket-reason">
           {m.trading_reason_label()}
@@ -204,11 +222,12 @@ function TicketFields(
           {values.reasonFailure}
         </p>
       </section>
-      <footer className={styles["confirm"]} data-side={side}>
+      <footer className={styles["confirm"]}>
         <SubmitButton
-          className={styles["submit"]}
+          className={styles[`${side}Submit`]}
+          disabled={block !== undefined}
           label={
-            amounts !== undefined && count !== undefined
+            block === undefined && amounts !== undefined && count !== undefined
               ? m.trading_ticket_confirm_label({
                   side: orderSideLabel(side),
                   lots: lotCount(count),
@@ -225,18 +244,10 @@ function TicketFields(
 function ticketFailures(
   draft: TicketDraft,
   rejection: OrderRejection | undefined,
-  portfolioKind: PortfolioKind,
 ) {
   const submitted = draft.unchanged ? rejection : undefined;
   const lots = submitted?.field === "lots" ? submitted : undefined;
-  let general = lots === undefined ? submitted?.text : undefined;
-  if (
-    general === undefined &&
-    draft.values.priceKind === "limit" &&
-    draft.ticket.range?.ok === false
-  )
-    general = orderFailureText(draft.ticket.range.failure, portfolioKind);
-  return { lots, general };
+  return { lots, general: lots === undefined ? submitted?.text : undefined };
 }
 
 function reasonPlaceholder(side: OrderSide, code: string): string {

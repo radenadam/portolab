@@ -49,13 +49,11 @@ export function ImpactHeading({
 export function TradeImpact({
   preview,
   code,
-  ticket = false,
   portfolioKind = "membership",
   axis,
 }: {
   preview: TradePreview;
   code: string;
-  ticket?: boolean;
   portfolioKind?: PortfolioKind;
   axis?: AnalysisAxis | undefined;
 }): ReactNode {
@@ -88,8 +86,8 @@ export function TradeImpact({
           </NumberText>
         </p>
       )}
-      <div className={ticket ? styles["ticketGrid"] : styles["grid"]}>
-        <ImpactRows impact={impact} code={code} ticket={ticket} />
+      <div className={styles["grid"]}>
+        <ImpactRows impact={impact} code={code} />
         <div>
           <h3 id={headingId} className={styles["srOnly"]}>
             {m.trading_impact_map_title()}
@@ -99,7 +97,6 @@ export function TradeImpact({
             code={code}
             labelledBy={headingId}
             axis={axis}
-            anchor={ticket ? "ticket-impact" : "impact"}
           />
           <div className={styles["inputs"]}>
             <ImpactPoints impact={impact} code={code} />

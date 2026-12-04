@@ -38,10 +38,10 @@ const texts: Record<Locale, readonly string[]> = {
     "Perubahan",
     "IHSG",
     "Rentang grafik IHSG",
-    "1B",
-    "3B",
-    "1T",
-    "Penutupan IHSG pada setiap hari bursa",
+    "1 bln",
+    "3 bln",
+    "1 thn",
+    "Tabel penutupan harian IHSG",
     "Hari bursa",
   ],
   en: [
@@ -61,10 +61,10 @@ const texts: Record<Locale, readonly string[]> = {
     "Change",
     "IHSG",
     "IHSG chart range",
-    "1M",
-    "3M",
-    "1Y",
-    "IHSG close on each trading day",
+    "1 mo",
+    "3 mo",
+    "1 yr",
+    "Table of daily IHSG closes",
     "Trading day",
   ],
 };
@@ -162,7 +162,7 @@ for (const locale of locales) {
       [new Date("2026-11-17T17:00:00.000Z"), false],
     ] as const) {
       const html = renderMarketForTest(props, {
-        ...readMarket(context, now, "3m"),
+        ...readMarket(context, now),
         filters: {
           ...defaultMarketFilters,
           sector: "propertiesAndRealEstate",
@@ -195,7 +195,7 @@ for (const locale of locales) {
     }
     const context = await marketContextForTest();
     context.get(databaseContext).delete(indexQuotes).run();
-    const withoutIndexQuote = readMarket(context, props.now, "3m");
+    const withoutIndexQuote = readMarket(context, props.now);
     for (const [market, hasIndexQuote] of [
       [props, true],
       [withoutIndexQuote, false],
@@ -234,11 +234,7 @@ for (const locale of locales) {
       ...history,
       closes: history.closes.map((close) => ({ ...close, close: first.close })),
     });
-    const fixed = readMarket(
-      context,
-      new Date("2026-11-14T00:00:00.000Z"),
-      "3m",
-    );
+    const fixed = readMarket(context, new Date("2026-11-14T00:00:00.000Z"));
     expect(fixed.marketReference.ok).toBe(false);
     const card = (kind: "beta" | "risk", reference: Props["marketReference"]) =>
       renderInRouterForTest(
@@ -248,7 +244,7 @@ for (const locale of locales) {
     for (const kind of ["beta", "risk"] as const)
       expect(card(kind, fixed.marketReference)).not.toContain("<details>");
     database.delete(indexDailyCloses).run();
-    const missing = readMarket(context, fixed.now, "3m");
+    const missing = readMarket(context, fixed.now);
     expect(missing.marketReference.ok).toBe(false);
     for (const kind of ["beta", "risk"] as const) {
       expect(card(kind, missing.marketReference)).not.toContain("<details>");
@@ -292,7 +288,7 @@ for (const locale of locales) {
     const withoutIndexHistory = await marketContextForTest();
     withoutIndexHistory.get(databaseContext).delete(indexDailyCloses).run();
     const empty = renderMarketForTest(props, {
-      ...readMarket(withoutIndexHistory, props.now, "1y"),
+      ...readMarket(withoutIndexHistory, props.now),
       filters: { ...defaultMarketFilters, query: "tidakada", range: "1y" },
     });
     for (const text of [
@@ -306,7 +302,6 @@ for (const locale of locales) {
       readMarket(
         await marketContextForTest(),
         new Date("2027-02-01T00:00:00.000Z"),
-        "3m",
       ),
     );
     expect(uncovered).toContain(states[locale].unavailable);

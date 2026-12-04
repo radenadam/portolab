@@ -4,6 +4,8 @@ import { renderInRouterForTest } from "~/render-in-router-for-test";
 import { conceptLessonDataForTest } from "~/features/learning/concept-lesson-data-for-test";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { defaultMarketFilters } from "./market-filters";
+import type { MarketRange } from "./market-filters";
+import type { MarketMapData } from "./market-map-of-range";
 import { marketContextForTest } from "./market-context-for-test.server";
 import { MarketView } from "./market-view";
 import { readMarket } from "./read-market.server";
@@ -38,6 +40,19 @@ export function renderMarketForTest(
     .replaceAll(/<\/?span\b[^>]*>/g, "");
 }
 
+/** A map of the market whose every range holds the same changes, with no holdings unless a test names them. */
+export function marketMapForTest(
+  range: MarketMapData["ranges"][MarketRange],
+  shared: Partial<Omit<MarketMapData, "ranges">> = {},
+): MarketMapData {
+  return {
+    ranges: { "1m": range, "3m": range, "1y": range },
+    heldCodes: [],
+    portfolioFailure: undefined,
+    ...shared,
+  };
+}
+
 export async function marketViewPropsForTest(
   context?: Readonly<RouterContextProvider>,
 ): Promise<Props> {
@@ -45,8 +60,13 @@ export async function marketViewPropsForTest(
     ...readMarket(
       context ?? (await marketContextForTest()),
       new Date("2026-11-14T00:00:00.000Z"),
-      "3m",
     ),
+    map: marketMapForTest({
+      from: "2026-10-14",
+      changes: [],
+      marketChange: undefined,
+      portfolio: undefined,
+    }),
     classId: 1 as ClassId,
     watchedCodes: [],
     filters: defaultMarketFilters,

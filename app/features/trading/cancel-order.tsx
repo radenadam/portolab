@@ -22,6 +22,7 @@ export function CancelOrder({
         {m.trading_activity_cancel_label()}
       </PopoverButton>
       <Popover
+        kind="card"
         id={id}
         label={m.trading_activity_cancel_label()}
         placement="aboveStart"

@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
 import { ConceptHelp } from "~/concept-card";
 import {
+  CovarianceFormula,
+  VarianceFormula,
+} from "~/features/measures/formulas";
+import {
   BetaFormula,
   CorrelationFormula,
-  CovarianceFormula,
+} from "~/features/measures/comovement-formulas";
+import {
   PortfolioVarianceFormula,
-  VarianceFormula,
   VarianceShareFormula,
   WeightedSumFormula,
-} from "~/features/measures/formulas";
+} from "~/features/measures/portfolio-formulas";
 import {
   MarketLineFormula,
   RequiredReturnFormula,

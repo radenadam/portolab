@@ -17,6 +17,7 @@ import type { OrderFailure, OrderRequest, OrderSide } from "./order";
 import { lotsStepOf } from "./lots-step";
 import { limitPriceFailureText } from "./limit-price-failure-text";
 import { orderFailureText } from "./order-failure-text";
+import { orderFailureStatus } from "./order-failure-status";
 import { readOrderForm, typedOrderForm } from "./order-form-fields";
 import type { OrderFormFields } from "./order-form-fields";
 import { orderTradingDay } from "./order-trading-day";
@@ -53,22 +54,6 @@ export interface SentOrderForm extends OrdersForm {
   ticketPath: string;
 }
 
-// A failure that the order causes is a wrong value. A record or a price that Portolab lacks keeps it from taking any such order for now.
-const failureStatuses: Record<OrderFailure["kind"], number> = {
-  missingRules: 503,
-  missingCosts: 503,
-  missingUniverse: 503,
-  noPrice: 503,
-  noPriceHistory: 503,
-  noReferenceClose: 503,
-  outsideUniverse: 400,
-  tooFewReturns: 400,
-  outsideLimits: 400,
-  offTick: 400,
-  notEnoughCash: 400,
-  notEnoughShares: 400,
-};
-
 /** A different total needs another confirmation, including when the reader edited the form before JavaScript loaded. */
 export function placeFromForm(
   context: Readonly<RouterContextProvider>,
@@ -85,7 +70,7 @@ export function placeFromForm(
           lotsStep: undefined,
         },
       },
-      failureStatuses[day.failure.kind],
+      orderFailureStatus(day.failure),
     );
   }
   const seenTotal = parseSeenTotal(
@@ -156,7 +141,7 @@ function rejectOrder(
     portfolioKind: PortfolioKind;
   },
 ): ReturnType<typeof data<OrdersAnswer>> {
-  const status = failureStatuses[failure.kind];
+  const status = orderFailureStatus(failure);
   // A failure of the limit price concerns the value of its field, and every other failure concerns the order as a whole, which orderFailureText explains.
   if (failure.kind === "outsideLimits" || failure.kind === "offTick") {
     return answer(

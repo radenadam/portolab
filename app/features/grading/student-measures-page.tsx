@@ -43,7 +43,6 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
     classId: taught.student.classId,
     report,
     ...readAnalysis(database, report),
-    axis: axis.value,
     now,
     source: taught.source,
     firstSessionDate: taught.firstSessionDate,

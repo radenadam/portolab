@@ -1,6 +1,8 @@
 import { requestMomentContext } from "~/request-moment-context.server";
 import styles from "./stock-page.module.css";
 import { StockHeader } from "./stock-header";
+import { OtherQuoteTimes } from "./other-quote-times";
+import { stockPageTime } from "./stock-quote-details";
 import { readLessonTask } from "~/features/learning/read-lesson-task.server";
 import { isLq45Stock } from "./is-lq45-stock";
 import { LessonTaskBanner } from "~/features/learning/lesson-task-banner";
@@ -15,9 +17,6 @@ import { parseStockCode } from "~/features/trading/order-form-fields";
 import { StockPosition } from "~/features/trading/stock-position";
 import { TicketDraftMemory } from "~/features/trading/ticket-draft-memory";
 import { readStockPortfolio } from "./read-stock-portfolio.server";
-import { StockImpact } from "~/features/trading/stock-impact";
-import { readImpactSelection } from "~/features/trading/read-impact-selection.server";
-import { TradeImpactSelectionForm } from "~/features/trading/trade-impact-selection-form";
 import { pageTitle } from "~/page-title";
 import { m } from "~/paraglide/messages.js";
 import { wibDateOf } from "~/wib";
@@ -35,7 +34,11 @@ import { StockStatistics } from "./stock-statistics";
 import { readStockDayRange } from "./read-stock-day-range.server";
 import { readStockYearRange } from "./read-stock-year-range.server";
 import { stockPriceRange } from "./stock-price-range";
-import { parsePriceChartRange, priceChartStart } from "./price-chart-range";
+import {
+  longestPriceChartRange,
+  priceChartStart,
+  readPriceChartRange,
+} from "./price-chart-range";
 import { trackedStockCodes, universeOn } from "./tracked-instruments";
 import { watchedCodes } from "~/features/watchlist/watchlist-store.server";
 
@@ -64,12 +67,9 @@ export function loader({ context, params, request, url }: Route.LoaderArgs) {
   );
   const attempt = attemptForCodes(prices.latestAttempt, [code]);
   const history = listStockHistory(database, code);
-  const selectedRange = parsePriceChartRange(
-    url.searchParams.get("range"),
-    "range",
-  );
-  const chartRange = selectedRange.ok ? selectedRange.value : "1y";
-  const chartStart = priceChartStart(wibDateOf(now), chartRange);
+  const today = wibDateOf(now);
+  // The closes cover the longest range, so that a switch of the range changes the chart at once without asking the server again.
+  const chartStart = priceChartStart(today, longestPriceChartRange);
   const rules = idxRulesOn(wibDateOf(now));
   const universe = universeOn(wibDateOf(now));
   const watched = watchedCodes(database, reader.id).includes(code);
@@ -81,52 +81,40 @@ export function loader({ context, params, request, url }: Route.LoaderArgs) {
     watched,
     ...moment,
   });
-  const selection = readImpactSelection(url);
-  return data(
-    {
-      classId,
-      task: readLessonTask(url),
-      draftKey: `${String(reader.id)}:${stockPath(classId, code)}`,
+  return data({
+    classId,
+    task: readLessonTask(url),
+    draftKey: `${String(reader.id)}:${stockPath(classId, code)}`,
+    code,
+    watched,
+    quote,
+    dayRangeText: readStockDayRange(
       code,
-      watched,
-      quote,
-      dayRangeText: readStockDayRange(
-        code,
-        quote?.kind === "stock" ? quote : undefined,
-        now,
+      quote?.kind === "stock" ? quote : undefined,
+      now,
+    ),
+    quoteNotice:
+      quote === undefined
+        ? missingQuoteText(code, attempt, moment)
+        : quoteFailureText(attempt, [quote], moment),
+    history: {
+      ...history,
+      closes: history.closes.filter(
+        (point) => point.date >= chartStart && point.date <= today,
       ),
-      quoteNotice:
-        quote === undefined
-          ? missingQuoteText(code, attempt, moment)
-          : quoteFailureText(attempt, [quote], moment),
-      history: {
-        ...history,
-        closes: history.closes.filter(
-          (point) => point.date >= chartStart && point.date <= wibDateOf(now),
-        ),
-      },
-      chartRange,
-      range: readStockYearRange(stockPriceRange(history, wibDateOf(now))),
-      measures: readStockMeasures(database, code),
-      ...portfolio,
-      selection,
-      isLq45: isLq45Stock(code, universe),
-      lotShares: rules.ok ? rules.value.lotShares : undefined,
     },
-    { status: selection.fields === undefined ? 200 : 400 },
-  );
+    today,
+    range: readStockYearRange(stockPriceRange(history, wibDateOf(now))),
+    measures: readStockMeasures(database, code),
+    ...portfolio,
+    isLq45: isLq45Stock(code, universe),
+    lotShares: rules.ok ? rules.value.lotShares : undefined,
+  });
 }
 
 export default function StockPage({
   loaderData: stock,
 }: Route.ComponentProps): ReactNode {
-  if (stock.selection.fields !== undefined) {
-    return (
-      <div className={styles["page"]}>
-        <TradeImpactSelectionForm fields={stock.selection.fields} />
-      </div>
-    );
-  }
   return <StockPageContent stock={stock} />;
 }
 
@@ -138,6 +126,8 @@ function StockPageContent({
   const { classId, code, holding } = stock;
   const ticket = useOutlet();
   const location = useLocation();
+  const chartRange = readPriceChartRange(location.search);
+  const chartStart = priceChartStart(stock.today, chartRange);
   const visibleTask = ticket === null ? stock.task : undefined;
   return (
     <TicketDraftMemory key={stock.draftKey} storageKey={stock.draftKey}>
@@ -150,15 +140,50 @@ function StockPageContent({
           <StockHeader
             stock={stock}
             returnTo={`${location.pathname}${location.search}${location.hash}`}
+            trade={
+              <nav
+                className={styles["actions"]}
+                hidden={ticket !== null}
+                aria-label={m.market_data_trade_label()}
+              >
+                <Link
+                  data-stock-trade="buy"
+                  className={styles["buy"]}
+                  to={{
+                    pathname: stockPath(classId, code, "buy"),
+                    search: location.search,
+                  }}
+                  preventScrollReset
+                >
+                  {m.market_data_buy_link()}
+                </Link>
+                <Link
+                  data-stock-trade="sell"
+                  className={styles["sell"]}
+                  to={{
+                    pathname: stockPath(classId, code, "sell"),
+                    search: location.search,
+                  }}
+                  preventScrollReset
+                >
+                  {m.market_data_sell_link()}
+                </Link>
+              </nav>
+            }
           />
           <section
             className={styles["panel"]}
             aria-label={m.market_data_price_chart_title({ code })}
           >
             <StockHistoryChart
-              history={stock.history}
+              history={{
+                ...stock.history,
+                closes: stock.history.closes.filter(
+                  (point) => point.date >= chartStart,
+                ),
+              }}
               path={`${location.pathname}${location.search}`}
-              range={stock.chartRange}
+              range={chartRange}
               returnTo={stock.returnTo}
             />
           </section>
@@ -172,45 +197,19 @@ function StockPageContent({
                 holding={holding}
                 lotShares={stock.lotShares}
                 totalValue={stock.totalValue}
+                quoteTimes={
+                  <OtherQuoteTimes
+                    quotes={stock.portfolioQuotes}
+                    sharedTime={stockPageTime(
+                      stock.quote?.kind === "stock" ? stock.quote : undefined,
+                      stock.portfolioQuotes,
+                    )}
+                  />
+                }
               />
             </section>
           )}
           <StockStatistics stock={stock} />
-          <StockImpact
-            classId={classId}
-            portfolioKind={stock.portfolioKind}
-            code={code}
-            ticket={stock.tradePreview}
-            {...stock.selection}
-          />
-          <nav
-            className={styles["actions"]}
-            hidden={ticket !== null}
-            aria-label={m.market_data_trade_label()}
-          >
-            <Link
-              data-stock-trade="buy"
-              className={styles["buy"]}
-              to={{
-                pathname: stockPath(classId, code, "buy"),
-                search: location.search,
-              }}
-              preventScrollReset
-            >
-              {m.market_data_buy_link()}
-            </Link>
-            <Link
-              data-stock-trade="sell"
-              className={styles["sell"]}
-              to={{
-                pathname: stockPath(classId, code, "sell"),
-                search: location.search,
-              }}
-              preventScrollReset
-            >
-              {m.market_data_sell_link()}
-            </Link>
-          </nav>
         </div>
         {ticket}
       </div>

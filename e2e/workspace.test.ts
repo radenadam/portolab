@@ -47,6 +47,7 @@ const texts: Record<
     taughtClasses: string;
     join: string;
     createClass: string;
+    calendar: string;
     oneStudent: string;
     signOut: string;
     marketTitle: string;
@@ -57,7 +58,6 @@ const texts: Record<
     simulation: string;
     latestPrice: string;
     missedPrices: readonly string[];
-    lesson: string;
   }
 > = {
   id: {
@@ -76,6 +76,7 @@ const texts: Record<
     taughtClasses: "Kelas yang Anda ajar",
     join: "Gabung ke kelas",
     createClass: "Buat kelas",
+    calendar: "Jadwal kuliah",
     oneStudent: "1 mahasiswa",
     signOut: "Keluar",
     marketTitle: "Pasar",
@@ -84,9 +85,8 @@ const texts: Record<
     longBadge: "Simulasi · harga tertunda ±10 mnt",
     cardTitle: "Simulasi dan harga tertunda",
     simulation:
-      "Uang di Portolab virtual, jadi setiap hasil adalah simulasi. Setiap harga adalah harga tertunda dari Yahoo Finance, sekitar 10 menit di belakang BEI.",
-    latestPrice: "Harga terakhir tercatat pada 30 Okt 2026, 16.14 WIB.",
-    lesson: "Pelajari lebih lanjut di sesi 6",
+      "Uang di Portolab bukan uang sungguhan, jadi semua hasilnya adalah simulasi. Harga saham dan level IHSG diambil dari Yahoo Finance dan tertinggal sekitar 10 menit dari BEI.",
+    latestPrice: "Harga terakhir diperbarui 30 Okt 2026, 16.14 WIB.",
     missedPrices: [
       "Portolab tidak dapat memperbarui harga UNVR pada ",
       " WIB, jadi Portolab memakai harga terakhir UNVR yang tersimpan. Portolab belum memiliki harga WIFI, karena percobaan terakhir untuk mengambilnya pada ",
@@ -109,6 +109,7 @@ const texts: Record<
     taughtClasses: "Classes you teach",
     join: "Join a class",
     createClass: "Create a class",
+    calendar: "Course calendar",
     oneStudent: "1 student",
     signOut: "Sign out",
     marketTitle: "Market",
@@ -117,9 +118,8 @@ const texts: Record<
     longBadge: "Simulation · prices delayed ±10 min",
     cardTitle: "Simulation and delayed prices",
     simulation:
-      "The money in Portolab is virtual, so every result is a simulation. Every price is a delayed price from Yahoo Finance, about 10 minutes behind IDX.",
-    latestPrice: "The latest price was quoted at Oct 30, 2026, 4:14 PM WIB.",
-    lesson: "Learn more in session 6",
+      "The money in Portolab is not real, so every result is a simulation. Stock prices and the IHSG level come from Yahoo Finance and lag about 10 minutes behind IDX.",
+    latestPrice: "Prices were last updated at Oct 30, 2026, 4:14 PM WIB.",
     missedPrices: [
       "Portolab could not update the price of UNVR at ",
       " WIB, so it uses the last price of UNVR that it stored. Portolab has no price for WIFI yet, because its latest attempt to fetch it at ",
@@ -249,6 +249,7 @@ for (const locale of locales) {
     await expect(
       switcher.getByRole("link", { name: text.join, exact: true }),
     ).toHaveAttribute("href", "/join");
+    await expect(switcher.locator('a[href$="/calendar"]')).toHaveCount(0);
     await expectAccessibleScreen(student);
     await classLinks.nth(0).click();
     await expect(student).toHaveURL(first.path);
@@ -306,6 +307,10 @@ for (const locale of locales) {
     await expect(
       switcher.getByRole("link", { name: text.createClass, exact: true }),
     ).toHaveAttribute("href", createClassPath);
+    // Only the lecturer of a class sets its calendar, so only the switcher of a lecturer offers it.
+    await expect(
+      switcher.getByRole("link", { name: text.calendar, exact: true }),
+    ).toHaveAttribute("href", `${testClass.path}/calendar`);
     await page.keyboard.press("Escape");
     await expect(switcher).toBeHidden();
 
@@ -365,7 +370,7 @@ for (const locale of locales) {
     ).toBeVisible();
     const card = await openSimulationCard(page);
     await expect(card).toHaveAccessibleName(text.cardTitle);
-    await expect(card.getByRole("paragraph")).toHaveCount(5);
+    await expect(card.getByRole("paragraph")).toHaveCount(4);
     await expect(card.getByRole("paragraph").nth(0)).toHaveText(text.cardTitle);
     await expect(card.getByRole("paragraph").nth(1)).toHaveText(
       text.simulation,
@@ -374,7 +379,6 @@ for (const locale of locales) {
       text.latestPrice,
     );
     await expectTexts(card.getByRole("paragraph").nth(3), text.missedPrices);
-    await expect(card.getByRole("paragraph").nth(4)).toHaveText(text.lesson);
     await expectAccessibleScreen(page);
     await page.keyboard.press("Escape");
     await expect(card).toBeHidden();

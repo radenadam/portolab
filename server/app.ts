@@ -171,6 +171,18 @@ export function createApp(services: Services): RequestHandler {
   app.use(companyLogosPrefix, (_request, response) => {
     response.sendStatus(404);
   });
+  // A link that a reader points at, such as a tab of a section, prefetches the code and the data of its page. Every answer for a person who is signed in tells the browser to store nothing, so the browser throws the prefetched data away, and the server answers such a prefetch at once instead of running loaders whose answer nobody reads. The code of the page still arrives before the click.
+  app.use((request, response, next) => {
+    if (
+      request.path.endsWith(".data") &&
+      request.get("Sec-Purpose")?.startsWith("prefetch") === true
+    ) {
+      response.set("Cache-Control", "no-store");
+      response.sendStatus(204);
+      return;
+    }
+    next();
+  });
   app.use(
     createRequestHandler({
       // The virtual module types `basename` as `string | undefined`, which exactOptionalPropertyTypes rejects for ServerBuild.

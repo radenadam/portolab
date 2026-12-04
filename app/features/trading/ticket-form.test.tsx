@@ -20,7 +20,10 @@ import {
   purchaseForTest,
   acceptedForTest,
 } from "./orders-for-test";
-import { studentWithQuotesForTest } from "./portfolios-for-test.server";
+import {
+  studentWithQuotesForTest,
+  storeHoldingsForTest,
+} from "./portfolios-for-test.server";
 import { readPortfolio } from "./portfolio-store.server";
 import { readTicket } from "./read-ticket.server";
 import { TicketForm } from "./ticket-form";
@@ -257,6 +260,10 @@ for (const locale of locales) {
         expect(html).toContain(markupTextForTest(label));
       expect(html.match(/type="submit"/g)).toHaveLength(1);
     }
+    storeHoldingsForTest(database, owner, {
+      cash: rupiah(100_000_000),
+      holdings: [{ code: "BBCA", shares: shares(100), cost: rupiah(498_747) }],
+    });
     const ticket = readTicket(database, readPortfolio(database, owner), {
       code: "BBCA",
       now: duringSessionForTest,
@@ -284,6 +291,8 @@ for (const locale of locales) {
     expect(limit).toContain(
       'action="/classes/1/stocks/BBCA/sell?range=3m&amp;lessonTask=9"',
     );
+    expect(ticket.free).toBe(1);
+    expect(limit).not.toContain('type="submit" disabled=""');
     for (const amount of text.sellAmounts) expect(limit).toContain(amount);
     expect(limit).toContain(`placeholder="${text.sellReason}"`);
     for (const value of text.limit)

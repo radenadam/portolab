@@ -2,7 +2,7 @@ import { requestMomentContext } from "~/request-moment-context.server";
 import { readMarketFilters } from "./read-market-filters";
 import { readLessonTask } from "~/features/learning/read-lesson-task.server";
 import type { ReactNode } from "react";
-import { data } from "react-router";
+import { data, useSearchParams } from "react-router";
 import { requireReaderClass } from "~/features/classes/require-reader-class.server";
 import { pageTitle } from "~/page-title";
 import { m } from "~/paraglide/messages.js";
@@ -22,24 +22,20 @@ export function loader({ context, params, url, request }: Route.LoaderArgs) {
   const now = context.get(requestMomentContext);
   const classId = requireReaderClass(context, url, params.classId);
   const reader = requireUser(context, url);
-  const { filters, values, failures } = readMarketFilters(url.searchParams);
+  const { failures } = readMarketFilters(url.searchParams);
   return data(
     {
       classId,
       watchedCodes: watchedCodes(context.get(databaseContext), reader.id),
       task: readLessonTask(url),
-      ...readMarket(context, now, filters.range),
-      map:
-        filters.view === "map"
-          ? readMarketMap(
-              context,
-              { request, url, classId: params.classId, now },
-              filters.mapRange,
-            )
-          : undefined,
-      filters,
-      values,
-      failures,
+      ...readMarket(context, now),
+      map: readMarketMap(context, {
+        request,
+        url,
+        classId: params.classId,
+        now,
+      }),
+      loadedSearch: url.search,
     },
     {
       status: Object.values(failures).some((failure) => failure !== undefined)
@@ -49,8 +45,13 @@ export function loader({ context, params, url, request }: Route.LoaderArgs) {
   );
 }
 
+/** The page takes its filters from the address, because a switch of the view changes the address without loading the data again. The form starts again from the address whenever the page loads its data again, such as after a search or a step back in history. */
 export default function MarketPage({
   loaderData,
 }: Route.ComponentProps): ReactNode {
-  return <MarketView key={JSON.stringify(loaderData.values)} {...loaderData} />;
+  const [search] = useSearchParams();
+  const { loadedSearch, ...data } = loaderData;
+  return (
+    <MarketView key={loadedSearch} {...data} {...readMarketFilters(search)} />
+  );
 }

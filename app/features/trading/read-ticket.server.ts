@@ -5,11 +5,14 @@ import {
 } from "~/features/market-data/quote-store.server";
 import { listStockHistory } from "~/features/market-data/history-store.server";
 import { succeed } from "~/result";
-import { lots } from "~/units/lots";
+import { lots, smallestOrderLots } from "~/units/lots";
 import { rupiah } from "~/units/rupiah";
 import { acceptedPriceRange } from "./accepted-prices";
-import { cashSetAside, sharesOfStock } from "./open-orders";
+import { cashSetAside, sharesInLots, sharesOfStock } from "./open-orders";
+import type { OrderFailure } from "./order";
 import { orderTradingDay } from "./order-trading-day";
+import type { OrderTradingDay } from "./order-trading-day";
+import type { SharesOfStock } from "./open-orders";
 import type { Portfolio } from "./portfolio-store.server";
 import { referencePrice } from "./reference-price";
 import {
@@ -37,7 +40,15 @@ export function readTicket(
   const attempt = attemptForCodes(readLatestUpdateAttempt(database, "quotes"), [
     code,
   ]);
-  const stock = sharesOfStock(portfolio, code, now);
+  const sale = sellableLots(
+    code,
+    sharesOfStock(portfolio, code, now),
+    day.ok ? day.value : undefined,
+  );
+  const impact = readTradePortfolio(database, portfolio, { code, now, day });
+  const buyable = impact.ok
+    ? impact.value.stocks.find((holding) => holding.code === code)?.buyable
+    : undefined;
   const reference =
     day.ok && quote !== undefined
       ? referencePrice(
@@ -47,11 +58,9 @@ export function readTicket(
         )
       : undefined;
   return {
-    impact: readTradePortfolio(database, portfolio, {
-      code,
-      now,
-      day,
-    }),
+    impact,
+    buyable,
+    ...sale,
     now,
     day,
     quote,
@@ -69,13 +78,6 @@ export function readTicket(
     available: rupiah(
       portfolio.cash - cashSetAside(portfolio.orders, now).amount,
     ),
-    free: day.ok
-      ? lots(
-          Math.floor(
-            (stock.held - stock.setAside.amount) / day.value.rules.lotShares,
-          ),
-        )
-      : lots(0),
     range:
       reference === undefined || !day.ok
         ? undefined
@@ -83,4 +85,30 @@ export function readTicket(
           ? succeed(acceptedPriceRange(reference.value, day.value.rules))
           : reference,
   };
+}
+
+function sellableLots(
+  code: string,
+  stock: SharesOfStock,
+  day: OrderTradingDay | undefined,
+) {
+  const free =
+    day === undefined
+      ? lots(0)
+      : lots(
+          Math.floor(
+            (stock.held - stock.setAside.amount) / day.rules.lotShares,
+          ),
+        );
+  const saleBlock:
+    Extract<OrderFailure, { kind: "notEnoughShares" }> | undefined =
+    day !== undefined && free < smallestOrderLots
+      ? {
+          kind: "notEnoughShares",
+          code,
+          lots: smallestOrderLots,
+          ...sharesInLots(stock, day.rules.lotShares),
+        }
+      : undefined;
+  return { free, saleBlock };
 }

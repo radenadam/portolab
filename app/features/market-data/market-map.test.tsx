@@ -9,6 +9,7 @@ import { beta } from "~/units/beta";
 import { monthlyReturn } from "~/units/monthly-return";
 import { cumulativeReturn } from "~/units/cumulative-return";
 import {
+  marketMapForTest,
   marketViewPropsForTest,
   renderMarketForTest,
 } from "./market-view-for-test";
@@ -22,6 +23,7 @@ const texts: Record<
     risk: string;
     vertical: readonly string[];
     missing: string;
+    indexClock: string;
     corners: readonly string[];
   }
 > = {
@@ -52,6 +54,7 @@ const texts: Record<
     ],
     missing:
       "Perubahan harga IHSG belum tersedia. Peta memerlukan harga tertunda setelah penutupan pada atau sebelum 14 Oktober 2026. Periksa kembali setelah pembaruan harga dan riwayat menyimpan keduanya.",
+    indexClock: "16.00 WIB",
     corners: [
       "Tenang, naik",
       "Lebih tenang dari pasar, naik",
@@ -90,6 +93,7 @@ const texts: Record<
     ],
     missing:
       "The price change of IHSG is unavailable. The map needs a delayed price after a close on or before October 14, 2026. Check again when price and history updates store both.",
+    indexClock: "4:00 PM WIB",
     corners: [
       "Calmer, rising",
       "Calmer than the market, rising",
@@ -125,6 +129,7 @@ for (const locale of locales)
       },
       portfolioFailure: undefined,
     };
+    const { heldCodes, portfolioFailure, ...range } = map;
     for (const [index, mapRange] of ["1m", "3m", "1y"].entries()) {
       for (const axis of ["beta", "risk"] as const) {
         const filters = {
@@ -153,7 +158,7 @@ for (const locale of locales)
         const html = renderMarketForTest(props, {
           filters,
           values: filters,
-          map,
+          map: marketMapForTest(range, { heldCodes, portfolioFailure }),
         });
         for (const text of texts[locale].common) expect(html).toContain(text);
         expect(html).toContain(texts[locale].vertical[index]);
@@ -163,13 +168,22 @@ for (const locale of locales)
         expect(html).toContain("mapRange=");
         expect(html).toContain("/stocks/BBCA?returnTo=");
         expect(html).toContain("GOTO");
+        const indexRow = /<tr><th scope="row">IHSG<\/th>.*?<\/tr>/u.exec(
+          html,
+        )?.[0];
+        expect(indexRow?.replaceAll(/ class="[^"]*"/gu, "")).toContain(
+          `<time dateTime="2026-10-30T09:00:05.000Z">${texts[locale].indexClock}</time>`,
+        );
         expect(html).not.toContain('id="stocks-heading"');
       }
     }
     const filters = { ...defaultMarketFilters, view: "map" as const };
     const missing = renderMarketForTest(props, {
       filters,
-      map: { ...map, marketChange: undefined },
+      map: marketMapForTest(
+        { ...range, marketChange: undefined },
+        { heldCodes, portfolioFailure },
+      ),
     });
     expect(missing).toContain(texts[locale].missing);
   });

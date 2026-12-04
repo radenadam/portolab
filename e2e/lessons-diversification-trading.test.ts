@@ -1,6 +1,6 @@
 import { expectMapLabelsClear } from "./expect-map-labels-clear.ts";
 import { expect, test } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { languageNames } from "../app/language-names.ts";
 import { locales } from "../app/paraglide/runtime.js";
 import type { Locale } from "../app/paraglide/runtime.js";
@@ -79,6 +79,19 @@ const texts: Record<
   },
 };
 
+function diversificationStatistics(lesson: Locator): Locator {
+  return lesson.locator(
+    'section[aria-labelledby$="lesson-interactive-title"] > dl',
+  );
+}
+
+function portfolioRiskValue(lesson: Locator, label: string): Locator {
+  return diversificationStatistics(lesson)
+    .getByText(label, { exact: true })
+    .locator("..")
+    .locator("dd");
+}
+
 for (const locale of locales) {
   const text = texts[locale];
   test(`explores diversification, trading rules, and the price guide in ${languageNames[locale]}`, async ({
@@ -92,12 +105,7 @@ for (const locale of locales) {
       givePortfolio: storeLessonPortfolio,
     });
     try {
-      const risk = page
-        .locator("main dl")
-        .first()
-        .locator("div")
-        .filter({ has: page.getByText(text.risk, { exact: true }) })
-        .locator("dd");
+      const risk = portfolioRiskValue(page.getByRole("main"), text.risk);
       for (const [rho, expected] of [
         ["1", text.riskAtOne],
         ["0", text.riskAtZero],
@@ -136,7 +144,7 @@ for (const locale of locales) {
       const price = page.getByRole("slider", { name: text.price, exact: true });
       await price.fill("0");
       await expect(
-        page.locator("main table").first().locator('tr[data-selected="true"]'),
+        page.locator('main table:visible tr[data-selected="true"]'),
       ).toHaveCount(1);
       await price.fill("100");
       await expect(
@@ -255,14 +263,13 @@ for (const locale of locales) {
           await expect(page.locator("main svg").first()).toBeVisible();
           await expect(page.locator('main input[type="range"]')).toHaveCount(0);
           await expectMapLabelsClear(page.locator("[data-two-stock-curve]"));
-          const before = await page.locator("main dl").first().textContent();
+          const statistics = diversificationStatistics(page.getByRole("main"));
+          const before = await statistics.textContent();
           await loadClient();
           await expect(
             page.getByRole("slider", { name: text.correlation, exact: true }),
           ).toBeVisible();
-          await expect(page.locator("main dl").first()).toHaveText(
-            before ?? "",
-          );
+          await expect(statistics).toHaveText(before ?? "");
         },
       );
       await holdClientScripts(
@@ -300,14 +307,9 @@ for (const locale of locales) {
       await sheet
         .getByRole("slider", { name: text.correlation, exact: true })
         .fill("1");
-      await expect(
-        sheet
-          .locator("dl")
-          .first()
-          .locator("div")
-          .filter({ hasText: text.risk })
-          .locator("dd"),
-      ).toHaveText(text.riskAtOne);
+      await expect(portfolioRiskValue(sheet, text.risk)).toHaveText(
+        text.riskAtOne,
+      );
       await expectMapLabelsClear(sheet.locator("[data-two-stock-curve]"));
       await expectAccessibleScreen(page);
       await captureScreens(page, testInfo, {

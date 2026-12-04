@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { Link } from "react-router";
+import { BackLink } from "~/back-link";
 import { withLessonTask } from "~/features/learning/lesson-task";
 import { StarButton } from "~/features/watchlist/star-button";
 import { NumberText } from "~/number-text";
@@ -22,38 +22,42 @@ import styles from "./stock-page.module.css";
 export function StockHeader({
   stock,
   returnTo,
+  trade,
 }: {
   stock: ComponentProps<typeof StockPage>["loaderData"];
   returnTo: string;
+  trade: ReactNode;
 }): ReactNode {
   const { classId, code, quote, holding } = stock;
   return (
     <header className={styles["header"]}>
+      <BackLink
+        to={withLessonTask(stock.returnPath, stock.task)}
+        label={stock.returnLabel}
+      />
+      {/* The star belongs to the code, and the sector and the place of the stock in the portfolio belong to its name, so they stand in the column of the name beside the tile, and the identity of the stock reads as one block. */}
       <div className={styles["identity"]}>
-        <Link
-          to={withLessonTask(stock.returnPath, stock.task)}
-          className={styles["back"]}
-          aria-label={stock.returnLabel}
-        >
-          ‹
-        </Link>
-        <StockName code={code} heading />
-        <div className={styles["star"]}>
-          <StarButton
-            classId={classId}
-            code={code}
-            watched={stock.watched}
-            returnTo={returnTo}
-          />
-        </div>
-      </div>
-      <p className={styles["muted"]}>
-        <StockMetadata
+        <StockName
           code={code}
-          held={holding !== undefined}
-          isLq45={stock.isLq45}
+          heading
+          codeAction={
+            <StarButton
+              classId={classId}
+              code={code}
+              watched={stock.watched}
+              returnTo={returnTo}
+            />
+          }
+          detail={
+            <StockMetadata
+              code={code}
+              held={holding !== undefined}
+              isLq45={stock.isLq45}
+            />
+          }
         />
-      </p>
+        {trade}
+      </div>
       {quote?.kind === "stock" && (
         <div className={styles["quote"]}>
           <strong className={styles["price"]}>

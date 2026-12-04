@@ -3,70 +3,107 @@ interface ClientRouteLimits {
   stylesheets: string;
 }
 
-const exerciseStylesheetLimit = "24 kB";
-
-// Decisions 0049, 0060, 0061, 0063, 0065, and 0067 record these allowances for complete lesson sheets, the analysis panels, the stars of the watchlist, the welcome on Beranda, and the parts that every screen shares.
-const measuredRoutes: ReadonlyMap<string, Partial<ClientRouteLimits>> = new Map(
+// Decision 0069 records the measured allowances for the design pass.
+const measuredRoutes: ReadonlyMap<string, ClientRouteLimits> = new Map([
   [
-    [
-      "features/classes/class-page",
-      { javascript: "241.7 kB", stylesheets: "27.9 kB" },
-    ],
-    [
-      "features/market-data/market-page",
-      { javascript: "222.1 kB", stylesheets: "23.6 kB" },
-    ],
-    [
-      "features/trading/activity-page",
-      { javascript: "212.3 kB", stylesheets: "20.7 kB" },
-    ],
-    [
-      "features/trading/demonstration-summary-page",
-      { javascript: "226.3 kB", stylesheets: exerciseStylesheetLimit },
-    ],
-    [
-      "features/trading/demonstration-activity-page",
-      { javascript: "213.1 kB", stylesheets: "21.3 kB" },
-    ],
-    [
-      "features/measures/demonstration-analysis-page",
-      { javascript: "231.4 kB", stylesheets: "23.2 kB" },
-    ],
-    [
-      "features/measures/measures-page",
-      { javascript: "230.5 kB", stylesheets: "22.5 kB" },
-    ],
-    [
-      "features/market-data/stock-page",
-      { javascript: "232.1 kB", stylesheets: "23.9 kB" },
-    ],
-    [
-      "features/trading/ticket-page",
-      { javascript: "239.8 kB", stylesheets: "26.6 kB" },
-    ],
-    [
-      "features/grading/class-portfolios-page",
-      { javascript: "207.6 kB", stylesheets: "20.8 kB" },
-    ],
-    [
-      "features/grading/student-portfolio-page",
-      { javascript: "227.2 kB", stylesheets: "24.3 kB" },
-    ],
-    [
-      "features/grading/student-measures-page",
-      { javascript: "232 kB", stylesheets: "23.6 kB" },
-    ],
-    [
-      "features/grading/student-journal-page",
-      { javascript: "213.6 kB", stylesheets: "21.7 kB" },
-    ],
+    "features/learning/learning-overlay",
+    { javascript: "205.7 kB", stylesheets: "21.5 kB" },
   ],
-);
+  [
+    "features/classes/class-page",
+    { javascript: "250.4 kB", stylesheets: "31.9 kB" },
+  ],
+  [
+    "features/classes/calendar-page",
+    { javascript: "207.1 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/learning/learn-page",
+    { javascript: "206.9 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/learning/price-guide-page",
+    { javascript: "205.9 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/learning/lesson-page",
+    { javascript: "205.9 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/learning/glossary-page",
+    { javascript: "205.9 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/market-data/market-page",
+    { javascript: "231.8 kB", stylesheets: "27.9 kB" },
+  ],
+  [
+    "features/watchlist/watchlist-page",
+    { javascript: "206 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/trading/activity-page",
+    { javascript: "220 kB", stylesheets: "23.8 kB" },
+  ],
+  [
+    "features/trading/demonstration-page",
+    { javascript: "206.9 kB", stylesheets: "22.8 kB" },
+  ],
+  [
+    "features/trading/demonstration-summary-page",
+    { javascript: "235.8 kB", stylesheets: "28.7 kB" },
+  ],
+  [
+    "features/trading/demonstration-activity-page",
+    { javascript: "221.1 kB", stylesheets: "25.2 kB" },
+  ],
+  [
+    "features/measures/demonstration-analysis-page",
+    { javascript: "243 kB", stylesheets: "28.1 kB" },
+  ],
+  [
+    "features/measures/measures-page",
+    { javascript: "241.8 kB", stylesheets: "26.8 kB" },
+  ],
+  [
+    "features/market-data/stock-page",
+    { javascript: "230.7 kB", stylesheets: "26.6 kB" },
+  ],
+  [
+    "features/trading/ticket-page",
+    { javascript: "247 kB", stylesheets: "30.7 kB" },
+  ],
+  [
+    "features/grading/class-portfolios-page",
+    { javascript: "214.3 kB", stylesheets: "23.7 kB" },
+  ],
+  [
+    "features/grading/workbook-route",
+    { javascript: "205.9 kB", stylesheets: "21.5 kB" },
+  ],
+  [
+    "features/grading/student-portfolio-page",
+    { javascript: "236.8 kB", stylesheets: "29.2 kB" },
+  ],
+  [
+    "features/grading/student-measures-page",
+    { javascript: "243.7 kB", stylesheets: "28.6 kB" },
+  ],
+  [
+    "features/grading/student-journal-page",
+    { javascript: "221.7 kB", stylesheets: "25.6 kB" },
+  ],
+  [
+    "features/classes/reset-password-page",
+    { javascript: "206.5 kB", stylesheets: "21.5 kB" },
+  ],
+]);
 
 export function clientRouteLimits(id: string): ClientRouteLimits {
-  const measured = measuredRoutes.get(id);
-  return {
-    javascript: id === "root" ? "143.7 kB" : (measured?.javascript ?? "200 kB"),
-    stylesheets: measured?.stylesheets ?? "20 kB",
-  };
+  return (
+    measuredRoutes.get(id) ?? {
+      javascript: id === "root" ? "144.5 kB" : "200 kB",
+      stylesheets: "20 kB",
+    }
+  );
 }

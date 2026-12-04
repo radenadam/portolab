@@ -79,10 +79,10 @@ const texts: Record<
     beta: "Beta",
     volatility: "Volatilitas/bln",
     price: "Harga",
-    month: "1B",
+    month: "1 bln",
     range: "Rentang grafik IHSG",
     stockRange: "Rentang grafik harga",
-    table: "Penutupan IHSG pada setiap hari bursa",
+    table: "Tabel penutupan harian IHSG",
     back: "Kembali ke Pasar",
     unavailable: "Halaman tidak ditemukan",
     orderError:
@@ -113,10 +113,10 @@ const texts: Record<
     beta: "Beta",
     volatility: "Volatility/month",
     price: "Price",
-    month: "1M",
+    month: "1 mo",
     range: "IHSG chart range",
     stockRange: "Price chart range",
-    table: "IHSG close on each trading day",
+    table: "Table of daily IHSG closes",
     back: "Back to Market",
     unavailable: "Page not found",
     orderError:
@@ -269,9 +269,9 @@ for (const locale of locales) {
     test(`clears an empty sector from a recorded market in ${languageNames[locale]} with JavaScript ${String(javaScriptEnabled)}`, async ({
       browser,
     }, testInfo) => {
-      const server = await recordedMarketServer(
-        new Date("2026-11-17T16:59:59.999Z"),
-      );
+      const server = await recordedMarketServer({
+        recordedAt: new Date("2026-11-17T16:59:59.999Z"),
+      });
       try {
         const student = await newDevice(browser, locale, {
           siteUrl: server.url,

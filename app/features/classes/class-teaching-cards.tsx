@@ -12,6 +12,9 @@ import { m } from "~/paraglide/messages.js";
 import type { ClassId } from "./classes.schema";
 import type { ClassMapAxis } from "./class-map";
 import { classMapPath } from "./class-path";
+import { pathReturningTo } from "~/features/accounts/path-returning-to";
+import { studentJournalPath } from "~/features/grading/grading-paths";
+import { orderEntryId } from "~/features/trading/order-entry-id";
 import type { ClassOverview } from "./read-class-overview.server";
 import styles from "./class-teaching-cards.module.css";
 
@@ -144,10 +147,15 @@ export function ClassTeachingCards({
         {overview.reasons.length === 0 ? (
           <p>{m.classes_reasons_empty_notice()}</p>
         ) : (
-          <Reasons reasons={overview.reasons.slice(0, recentReasonCount)} />
+          <Reasons
+            reasons={overview.reasons.slice(0, recentReasonCount)}
+            classId={classId}
+            axis={axis}
+          />
         )}
         {overview.reasons.length > recentReasonCount && (
           <Popover
+            kind="card"
             id={allReasonsId}
             label={m.classes_reasons_title()}
             placement="aboveStart"
@@ -164,7 +172,13 @@ export function ClassTeachingCards({
                 {m.classes_reasons_close_label()}
               </button>
             </div>
-            <Reasons reasons={overview.reasons} />
+            <div className={styles["sheetList"]}>
+              <Reasons
+                reasons={overview.reasons}
+                classId={classId}
+                axis={axis}
+              />
+            </div>
           </Popover>
         )}
       </section>
@@ -172,15 +186,27 @@ export function ClassTeachingCards({
   );
 }
 
+/** A reason leads to its order in the journal of its student, and back to the reasons on the map of the axis that the lecturer chose. */
 function Reasons({
   reasons,
+  classId,
+  axis,
 }: {
   reasons: ClassOverview["reasons"];
+  classId: ClassId;
+  axis: ClassMapAxis;
 }): ReactNode {
   return (
     <div>
       {reasons.map((reason) => (
-        <Link key={reason.key} to={reason.href} className={styles["reason"]}>
+        <Link
+          key={reason.key}
+          to={`${pathReturningTo(
+            studentJournalPath(classId, reason.studentId),
+            `${classMapPath(classId, axis)}#class-reasons`,
+          )}#${orderEntryId(reason.orderId)}`}
+          className={styles["reason"]}
+        >
           <span
             className={styles["avatar"]}
             data-initials={initialsOf(reason.name)}

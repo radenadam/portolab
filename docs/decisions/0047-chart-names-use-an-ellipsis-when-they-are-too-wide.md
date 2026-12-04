@@ -1,6 +1,6 @@
 # 0047. Chart names use an ellipsis when they are too wide
 
-- Status: Accepted
+- Status: Accepted. [Decision 0072](0072-a-label-of-a-chart-covers-no-mark-line-or-label.md) replaces its rule about when a priority point name is omitted.
 - Date: 2026-11-16
 
 ## Context

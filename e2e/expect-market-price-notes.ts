@@ -11,12 +11,13 @@ const texts: Record<
   id: {
     shared: "Harga 30 Okt 2026, 16.14 WIB.",
     heading: "Mengapa beta dan volatilitas belum tersedia",
-    reason: "0 dari 24 imbal hasil bulanan yang dibutuhkan ukuran",
+    reason:
+      "Baru 0 dari 24 imbal hasil bulanan yang dibutuhkan beta dan volatilitas.",
   },
   en: {
     shared: "Prices Oct 30, 2026, 4:14 PM WIB.",
     heading: "Why beta and volatility are unavailable",
-    reason: "0 of the 24 monthly returns that the measures need",
+    reason: "Only 0 of the 24 monthly returns that beta and volatility need.",
   },
 };
 
