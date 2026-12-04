@@ -1,4 +1,4 @@
-# 0075. Large reviews run in bounded file shards
+# 0076. Large reviews run in bounded file shards
 
 - Status: Accepted
 - Date: 2026-12-04

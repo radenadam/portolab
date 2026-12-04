@@ -62,7 +62,7 @@ export interface ReviewPlan {
   lenses: Lens[];
   /** The paths of the files under review, each of which the reviewer must name as read. Empty unless the plan is a review. */
   files: string[];
-  /** Undefined only in a plan from the workflow before decision 0075. */
+  /** Undefined only in a plan from the workflow before decision 0076. */
   shards: ReviewShard[] | undefined;
   /** Author files whose changes must only fix open findings after the ordinary cap. */
   fixFiles: string[];

@@ -1,6 +1,6 @@
 # 0074. The reviewer returns to Opus at medium effort
 
-- Status: Accepted
+- Status: Accepted. [Decision 0075](0075-review-agents-read-the-change-themselves.md) sets which model and which effort the reviewer uses, and which tools a review agent may not use.
 - Date: 2026-12-05
 
 ## Context
