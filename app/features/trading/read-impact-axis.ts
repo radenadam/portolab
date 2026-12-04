@@ -6,6 +6,6 @@ import type { AnalysisAxis } from "~/features/measures/analysis-axes";
 export function readImpactAxis(search: string): AnalysisAxis | undefined {
   const value = new URLSearchParams(search).get("impactAxis");
   if (value === null) return undefined;
-  const axis = parseAnalysisAxis(value, m.trading_impact_axis_label());
+  const axis = parseAnalysisAxis(value, m.trading_impact_ticket_axis_label());
   return axis.ok ? axis.value : undefined;
 }

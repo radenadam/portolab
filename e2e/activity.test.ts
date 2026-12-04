@@ -1,4 +1,5 @@
 import { holdClientScripts } from "./hold-client-scripts.ts";
+import { expectNoDataRequests } from "./expect-no-data-requests.ts";
 import { captureScreens } from "./capture-screens.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -171,19 +172,15 @@ for (const locale of locales) {
           .click();
         await expect(confirmation).toBeHidden();
         // The page holds every order, so the client changes the filter in place and asks the server for nothing.
-        const dataRequests: string[] = [];
-        student.on("request", (request) => {
-          if (new URL(request.url()).pathname.endsWith(".data"))
-            dataRequests.push(request.url());
+        await expectNoDataRequests(student, async () => {
+          const all = filters.getByRole("link", {
+            name: `${text.all} · 1`,
+            exact: true,
+          });
+          await all.click();
+          await expect(student).toHaveURL(/status=all$/);
+          await expect(all).toHaveAttribute("aria-current", "page");
         });
-        const all = filters.getByRole("link", {
-          name: `${text.all} · 1`,
-          exact: true,
-        });
-        await all.click();
-        await expect(student).toHaveURL(/status=all$/);
-        await expect(all).toHaveAttribute("aria-current", "page");
-        expect(dataRequests).toEqual([]);
       },
     );
   });

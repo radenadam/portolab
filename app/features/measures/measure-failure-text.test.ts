@@ -117,7 +117,8 @@ const texts: Record<
       "BI-Rate pada atau sebelum 31 Desember 2020, akhir bulan terakhir dari imbal hasil tersebut, belum tercatat di Portolab, sehingga ukurannya belum memiliki suku bunga bebas risiko. Beri tahu dosen Anda agar BI-Rate hari itu dapat ditambahkan.",
     noRiskFreeRateForLecturer:
       "BI-Rate pada atau sebelum 31 Desember 2020, akhir bulan terakhir dari imbal hasil tersebut, belum tercatat di Portolab, sehingga ukurannya belum memiliki suku bunga bebas risiko. Beri tahu orang yang menjalankan server Portolab ini agar BI-Rate hari itu dapat ditambahkan.",
-    shortTooFewReturns: "21 dari 24 imbal hasil bulanan yang dibutuhkan ukuran",
+    shortTooFewReturns:
+      "Baru 21 dari 24 imbal hasil bulanan yang dibutuhkan beta dan volatilitas.",
     shortNoVariation: "Imbal hasil BBCA sama di setiap bulan",
     shortMarketWithoutVariation: "Imbal hasil IHSG sama di setiap bulan",
     shortNoRiskFreeRate:
@@ -149,7 +150,8 @@ const texts: Record<
       "Portolab has not recorded a BI-Rate on or before December 31, 2020, the end of the last month of the returns, so the measures have no risk-free rate. Tell your lecturer, so that the BI-Rate of that day can be added.",
     noRiskFreeRateForLecturer:
       "Portolab has not recorded a BI-Rate on or before December 31, 2020, the end of the last month of the returns, so the measures have no risk-free rate. Tell the person who runs this Portolab server, so that the BI-Rate of that day can be added.",
-    shortTooFewReturns: "21 of the 24 monthly returns that the measures need",
+    shortTooFewReturns:
+      "Only 21 of the 24 monthly returns that beta and volatility need.",
     shortNoVariation: "The returns of BBCA are the same in every month",
     shortMarketWithoutVariation:
       "The returns of the IHSG are the same in every month",

@@ -28,7 +28,8 @@ const texts: Record<
 > = {
   id: {
     shared: "Harga 30 Okt 2026, 16.14 WIB.",
-    reason: "0 dari 24 imbal hasil bulanan yang dibutuhkan ukuran",
+    reason:
+      "Baru 0 dari 24 imbal hasil bulanan yang dibutuhkan beta dan volatilitas.",
     heading: "Mengapa beta dan volatilitas belum tersedia",
     missing: "Portolab belum memiliki harga WIFI.",
     missingValue: "-",
@@ -37,7 +38,7 @@ const texts: Record<
   },
   en: {
     shared: "Prices Oct 30, 2026, 4:14 PM WIB.",
-    reason: "0 of the 24 monthly returns that the measures need",
+    reason: "Only 0 of the 24 monthly returns that beta and volatility need.",
     heading: "Why beta and volatility are unavailable",
     missing: "Portolab has no price for WIFI yet.",
     missingValue: "-",

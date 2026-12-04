@@ -367,10 +367,8 @@ for (const locale of locales) {
           .first()
           .click();
         await expect(page.locator("#analysis-expectedReturn")).toBeVisible();
-        await page
-          .locator("#analysis-expectedReturn")
-          .getByRole("button", { name: text.data, exact: true })
-          .click();
+        await page.keyboard.press("Escape");
+        await page.locator("summary").filter({ hasText: text.data }).click();
         await page.locator("#stock-BBCA").click();
         const returnPath = `${path}/analysis?axis=beta&data=stocks#stock-BBCA`;
         await expect(page).toHaveURL(

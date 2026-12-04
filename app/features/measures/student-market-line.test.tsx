@@ -215,7 +215,7 @@ function sectionWithoutChart(
 
 function withoutChart(html: string): string {
   return html.replace(
-    /<div><div style="[^"]*"><div><svg aria-hidden="true">.*?<\/svg><\/div><\/div><\/div>/,
+    /<div data-risk-map=""><div style="[^"]*"><div><svg aria-hidden="true">.*?<\/svg><\/div><\/div><\/div>/,
     "CHART",
   );
 }
@@ -268,10 +268,11 @@ for (const locale of locales) {
         `<p>${text.oneOtherLine}</p>` +
         `<p>${text.unmeasured}</p>`,
     );
-    // The map names the portfolio, each of its stocks, and the IHSG in words, as decision 0035 sets, and the table names them with the symbols of the formula of the line.
-    for (const name of [text.portfolioName, "BBCA", "TLKM", "IHSG"]) {
+    // The IHSG diamond meets the two reference lines here, so the drawing omits its label and the table still names it.
+    for (const name of [text.portfolioName, "BBCA", "TLKM"]) {
       expect(namesPoint(html, name)).toBe(true);
     }
+    expect(namesPoint(html, "IHSG")).toBe(false);
   });
 
   test(`draws the line of the fewer months of a portfolio of a recent listing and names the several stocks on other lines, in ${language}`, () => {

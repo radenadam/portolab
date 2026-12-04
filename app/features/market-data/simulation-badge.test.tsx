@@ -14,7 +14,6 @@ const texts: Record<
     short: string;
     title: string;
     fallback: string;
-    lesson: string;
   }
 > = {
   id: {
@@ -22,14 +21,12 @@ const texts: Record<
     short: "Simulasi · ±10\u00a0mnt",
     title: "Simulasi dan harga tertunda",
     fallback: "Simulasi · harga tertunda",
-    lesson: "Pelajari lebih lanjut di sesi 6",
   },
   en: {
     long: "Simulation · prices delayed ±10\u00a0min",
     short: "Simulation · ±10\u00a0min",
     title: "Simulation and delayed prices",
     fallback: "Simulation · prices delayed",
-    lesson: "Learn more in session 6",
   },
 };
 
@@ -49,7 +46,7 @@ for (const locale of locales) {
     ).toBe(
       [
         `<button type="button" popoverTarget="simulation-card" style="anchor-name:--simulation-card"><span></span><span>${text.long}</span><span>${text.short}</span><span aria-hidden="true">?</span></button>`,
-        `<div id="simulation-card" popover="auto" role="dialog" aria-label="${text.title}" style="position-anchor:--simulation-card"><div><p>${text.title}</p><p>The first.</p><p>The second.</p><p>${text.lesson}</p></div></div>`,
+        `<div id="simulation-card" popover="auto" role="dialog" aria-label="${text.title}" style="position-anchor:--simulation-card"><div><p>${text.title}</p><p>The first.</p><p>The second.</p></div></div>`,
       ].join(""),
     );
   });

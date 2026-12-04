@@ -36,11 +36,9 @@ import styles from "./trade-impact.module.css";
 export function ImpactRows({
   impact,
   code,
-  ticket,
 }: {
   impact: TradeImpact;
   code: string;
-  ticket: boolean;
 }): ReactNode {
   const { before, after } = impact;
   const measures: Record<
@@ -84,9 +82,7 @@ export function ImpactRows({
       formula: <WeightedSumFormula measure="expectedReturn" />,
     },
   };
-  const order = ticket
-    ? (["beta", "expectedReturn", "risk"] as const)
-    : (["beta", "risk", "expectedReturn"] as const);
+  const order = ["beta", "expectedReturn", "risk"] as const;
   const sectorLabel = m.trading_impact_weight_label({
     name: sectorName(companyOf(code).sector),
   });

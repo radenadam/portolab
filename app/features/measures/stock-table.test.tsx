@@ -27,8 +27,8 @@ const texts: Record<
       "Beta terhadap IHSG",
     ],
     bbca: ["-0,10%", "5,23%", "0,69"],
-    aadi: "21 dari 24 imbal hasil bulanan yang dibutuhkan ukuran",
-    admr: "0 dari 24 imbal hasil bulanan yang dibutuhkan ukuran",
+    aadi: "Baru 21 dari 24 imbal hasil bulanan yang dibutuhkan beta dan volatilitas.",
+    admr: "Baru 0 dari 24 imbal hasil bulanan yang dibutuhkan beta dan volatilitas.",
   },
   en: {
     header: [
@@ -38,8 +38,8 @@ const texts: Record<
       "Beta against the IHSG",
     ],
     bbca: ["-0.10%", "5.23%", "0.69"],
-    aadi: "21 of the 24 monthly returns that the measures need",
-    admr: "0 of the 24 monthly returns that the measures need",
+    aadi: "Only 21 of the 24 monthly returns that beta and volatility need.",
+    admr: "Only 0 of the 24 monthly returns that beta and volatility need.",
   },
 };
 

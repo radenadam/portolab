@@ -70,7 +70,7 @@ Gunakan bintang pada halaman saham atau dalam {{label:market_data_list_label}} u
 
 Dari saham, pilih {{label:trading_buy_label}} atau {{label:trading_sell_label}}. Pilih {{label:trading_ticket_market_label}} untuk harga pasar atau {{label:trading_ticket_limit_label}} untuk batas harga, lalu isi jumlah lot. Tiket memeriksa kelipatan lot, fraksi harga, batas harga, kas, dan saham yang tersedia. Periksa nilai transaksi, biaya broker, pajak penjualan, dan kas setelahnya sebelum mengonfirmasi. Jika total berubah, periksa pratinjau baru dan konfirmasikan lagi.
 
-Pada {{label:trading_impact_title}}, bandingkan portofolio sebelum dan sesudah order hipotesis bila ukurannya tersedia. Pada halaman saham, pilih bagian portofolio untuk pembelian dari kas yang tersedia. Bila pembelian itu dapat dipratinjau, buka tiketnya untuk memakai jumlah lot yang ditampilkan dalam order. Tiket mengikuti jumlah lot dan harga yang Anda masukkan untuk pembelian atau penjualan. Perbandingan mencakup bobot saham dan sektor serta peta. Baca pemberitahuan tentang perubahan bulan bersama atau ukuran yang belum tersedia sebelum menafsirkan perbandingan itu.
+Di tiket order, {{label:trading_impact_title}} membandingkan portofolio sebelum dan sesudah order saat ukurannya tersedia. Perbandingan mengikuti jumlah lot dan harga yang Anda masukkan untuk pembelian atau penjualan. Perbandingan mencakup bobot saham dan sektor serta peta. Baca pemberitahuan tentang perubahan bulan yang sama atau ukuran yang belum tersedia sebelum menafsirkan perbandingan.
 
 {{label:trading_reason_label}} menyimpan alasan keputusan yang dapat Anda baca. Minta mahasiswa menjelaskan hubungan transaksi dengan tujuan, bobot, atau risiko portofolionya. Alasan tidak mengubah pemeriksaan atau harga eksekusi.
 

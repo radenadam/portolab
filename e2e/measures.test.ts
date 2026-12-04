@@ -383,9 +383,7 @@ for (const locale of locales) {
       });
       await expect(calculation).toBeVisible();
       await expect(calculation.locator("strong").first()).toHaveText(value);
-      await expect(
-        calculation.getByRole("button", { name: text.data }),
-      ).toBeVisible();
+      await expect(calculation.locator("math").first()).toBeVisible();
       await student.keyboard.press("Escape");
       await expect(calculation).toBeHidden();
     }
@@ -529,16 +527,9 @@ for (const locale of locales) {
   }) => {
     const { student, classPath } = await analysisStudent(page, browser, locale);
     await student.goto(`${classPath}/analysis`);
-    await student
-      .getByRole("region", { name: text.measures, exact: true })
-      .getByRole("button", { name: text.calculate })
-      .first()
-      .click();
-    await student
-      .locator("#analysis-expectedReturn")
-      .getByRole("button", { name: text.data, exact: true })
-      .click();
-    const data = student.getByRole("dialog", { name: text.data, exact: true });
+    const data = student.locator("#analysis-data");
+    await expect(data).toBeHidden();
+    await student.locator("summary").filter({ hasText: text.data }).click();
     await expect(data).toContainText(text.method);
     await expect(
       data.getByRole("heading", { name: text.stocksTitle, exact: true }),
@@ -858,15 +849,7 @@ async function expectAnalysisStockReturn(
       expect(response?.status()).toBe(200);
       await expect(page.locator("#analysis-data")).toBeHidden();
     }
-    await page
-      .getByRole("region", { name: text.measures, exact: true })
-      .getByRole("button", { name: text.calculate })
-      .first()
-      .click();
-    await page
-      .locator("#analysis-expectedReturn")
-      .getByRole("button", { name: text.data, exact: true })
-      .click();
+    await page.locator("summary").filter({ hasText: text.data }).click();
     await expect(page.locator("#stock-BBCA")).toBeVisible();
     await page.locator("#stock-BBCA").click();
     const returnPath = `${classPath}/analysis?axis=${axis}&data=stocks#stock-BBCA`;

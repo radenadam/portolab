@@ -145,7 +145,9 @@ for (const locale of locales)
         check: () => expectMapLabelsClear(currentMap.locator("svg").first()),
       });
       await currentMap.getByText(texts[locale].points, { exact: true }).click();
-      await expect(currentMap.getByRole("row", { name: /BBCA/ })).toBeVisible();
+      await expect(
+        currentMap.getByRole("row", { name: /^BBCA / }),
+      ).toBeVisible();
       await expect(
         currentMap.getByRole("row", { name: /^IHSG / }).locator("time"),
       ).toHaveText(texts[locale].indexClock);

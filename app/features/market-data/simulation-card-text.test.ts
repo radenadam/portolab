@@ -41,8 +41,8 @@ const texts: Record<
 > = {
   id: {
     simulation:
-      "Uang di Portolab virtual, jadi setiap hasil adalah simulasi. Setiap harga adalah harga tertunda dari Yahoo Finance, sekitar 10\u00a0menit di belakang BEI.",
-    latestPrice: "Harga terakhir tercatat pada 2 Nov 2026, 09.59 WIB.",
+      "Uang di Portolab bukan uang sungguhan, jadi semua hasilnya adalah simulasi. Harga saham diambil dari Yahoo Finance dan tertinggal sekitar 10\u00a0menit dari harga di BEI.",
+    latestPrice: "Harga terakhir diperbarui 2 Nov 2026, 09.59 WIB.",
     firstPrices:
       "Portolab sedang mengambil harga pertamanya. Muat ulang halaman ini sebentar lagi untuk melihatnya.",
     emptyFailed:
@@ -56,8 +56,8 @@ const texts: Record<
   },
   en: {
     simulation:
-      "The money in Portolab is virtual, so every result is a simulation. Every price is a delayed price from Yahoo Finance, about 10\u00a0minutes behind IDX.",
-    latestPrice: "The latest price was quoted at Nov 2, 2026, 9:59 AM WIB.",
+      "The money in Portolab is not real, so every result is a simulation. Stock prices come from Yahoo Finance and lag about 10\u00a0minutes behind the prices on IDX.",
+    latestPrice: "Prices were last updated at Nov 2, 2026, 9:59 AM WIB.",
     firstPrices:
       "Portolab is fetching its first prices now. Reload this page in a moment to see them.",
     emptyFailed:

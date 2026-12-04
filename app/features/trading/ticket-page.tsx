@@ -34,7 +34,6 @@ import type { OrderId } from "./trading.schema";
 import type { Route } from "./+types/ticket-page";
 import styles from "./ticket.module.css";
 import { ticketContextSearch } from "./ticket-context-search";
-import { readImpactSelection } from "./read-impact-selection.server";
 
 function ticketAddress(params: { code: string; side: string }) {
   const code = parseStockCode(params.code, "code", trackedStockCodes);
@@ -52,7 +51,6 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
     classId: params.classId,
     now,
   });
-  const selection = readImpactSelection(url);
   const ticket = readTicket(context.get(databaseContext), portfolio, {
     code,
     now,
@@ -115,12 +113,7 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
       search: ticketContextSearch(url.searchParams),
     },
     {
-      status:
-        selection.fields !== undefined
-          ? 400
-          : ticketStatus(ticket, {
-              invalid: parsed?.ok === false,
-            }),
+      status: ticketStatus(ticket, { invalid: parsed?.ok === false }),
     },
   );
 }

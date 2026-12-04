@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNoDataRequests } from "./expect-no-data-requests.ts";
 import { languageNames } from "../app/language-names.ts";
 import { locales } from "../app/paraglide/runtime.js";
 import type { Locale } from "../app/paraglide/runtime.js";
@@ -57,21 +58,17 @@ for (const locale of locales) {
       await expect(
         ticket.locator('form[data-ticket-ready="true"]'),
       ).toBeVisible();
-      const dataRequests: string[] = [];
-      student.on("request", (request) => {
-        if (new URL(request.url()).pathname.endsWith(".data"))
-          dataRequests.push(request.url());
+      await expectNoDataRequests(student, async () => {
+        await limit.click();
+        await expect(limit).toHaveAttribute("aria-current", "true");
+        await expect(button).toBeDisabled();
+        await ticket.locator("#ticket-lots").fill("2");
+        await expect(ticket.getByRole("alert")).toHaveText(text.twoLots);
+        await expect(ticket.locator('input[name="seenTotal"]')).toHaveValue("");
+        await ticket
+          .getByRole("link", { name: text.market, exact: true })
+          .click();
       });
-      await limit.click();
-      await expect(limit).toHaveAttribute("aria-current", "true");
-      await expect(button).toBeDisabled();
-      await ticket.locator("#ticket-lots").fill("2");
-      await expect(ticket.getByRole("alert")).toHaveText(text.twoLots);
-      await expect(ticket.locator('input[name="seenTotal"]')).toHaveValue("");
-      await ticket
-        .getByRole("link", { name: text.market, exact: true })
-        .click();
-      expect(dataRequests).toEqual([]);
       await expectLayout(student);
     });
   });

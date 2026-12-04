@@ -72,7 +72,7 @@ const texts: Record<Locale, ExtrasText> = {
   id: {
     allocation: "Alokasi",
     alignedCells: [
-      "BBCA dan TLKM: korelasi 0,51. Lihat perhitungan.",
+      "TLKM dan BBCA: korelasi 0,51. Lihat perhitungan.",
       "BBCA dan AMMN: korelasi 0,20. Lihat perhitungan.",
       "TLKM dan AMMN: korelasi 0,11. Lihat perhitungan.",
     ],
@@ -103,7 +103,7 @@ const texts: Record<Locale, ExtrasText> = {
     correlationsMeaning:
       "Korelasi mengukur gerak bersama imbal hasil bulanan dari -1 sampai 1, memakai bulan yang sama untuk semua saham di portofolio.",
     pair: "Korelasi BBCA dan TLKM",
-    cell: "BBCA dan TLKM: korelasi 0,50. Lihat perhitungan.",
+    cell: "TLKM dan BBCA: korelasi 0,50. Lihat perhitungan.",
     one: "Portofolio ini hanya memegang AMMN. Korelasi antarsaham memerlukan saham kedua.",
     selfPair: "Korelasi AMMN dan AMMN",
     unavailable: "Mengapa ukuran belum tersedia?",
@@ -132,7 +132,7 @@ const texts: Record<Locale, ExtrasText> = {
   en: {
     allocation: "Allocation",
     alignedCells: [
-      "BBCA and TLKM: correlation 0.51. View calculation.",
+      "TLKM and BBCA: correlation 0.51. View calculation.",
       "BBCA and AMMN: correlation 0.20. View calculation.",
       "TLKM and AMMN: correlation 0.11. View calculation.",
     ],
@@ -163,7 +163,7 @@ const texts: Record<Locale, ExtrasText> = {
     correlationsMeaning:
       "Correlation measures how monthly returns move together from -1 to 1, using the same months for every stock in the portfolio.",
     pair: "Correlation of BBCA and TLKM",
-    cell: "BBCA and TLKM: correlation 0.50. View calculation.",
+    cell: "TLKM and BBCA: correlation 0.50. View calculation.",
     one: "This portfolio holds only AMMN. Correlations between stocks need a second stock.",
     selfPair: "Correlation of AMMN and AMMN",
     unavailable: "Why are measures unavailable?",
@@ -357,10 +357,10 @@ for (const locale of locales) {
       ...text.values,
     ])
       expect(html).toContain(markupTextForTest(expected));
-    expect(html).toContain('popoverTarget="analysis-pair-BBCA-TLKM"');
+    expect(html).toContain('popoverTarget="analysis-pair-TLKM-BBCA"');
     expect(html).toContain('popoverTarget="analysis-risk-BBCA"');
     expect(html).toContain("CORREL");
-    expect(html).toContain("SUMPRODUCT");
+    expect(html).toContain(String.raw`c_i = \frac{w_iσ_{ip}}{σ_p^2}`);
   });
   test(`keeps allocation without measures and explains one holding, missing prices, and cash alone in ${languageNames[locale]}`, () => {
     switchLocaleForTest(locale);

@@ -27,6 +27,7 @@ import {
   listStockHistory,
 } from "../app/features/market-data/history-store.server.ts";
 import { saveQuotes } from "../app/features/market-data/quote-store.server.ts";
+import { stockQuotes } from "../app/features/market-data/market-data.schema.ts";
 import { saveFixtureHistoryForTest } from "../app/features/market-data/save-fixture-history-for-test.server.ts";
 import { stockQuote } from "../app/features/market-data/stock-quote.ts";
 import { buildDailyHistory } from "../app/features/market-data/build-daily-history.ts";
@@ -64,6 +65,8 @@ export async function recordedMarketServer(
   });
   const { database } = services;
   try {
+    // The replay uses its own stock quotes. The startup recording would otherwise supply a shared quote time from another day.
+    database.delete(stockQuotes).run();
     saveFixtureHistoryForTest(database, ["IHSG", "BBCA"]);
     // These closes are recorded in traded-portfolio-for-test.server.ts. Its recorded Tuesday close also serves as an intraday quote, so no invented real stock price enters the fixture.
     saveDailyHistory(

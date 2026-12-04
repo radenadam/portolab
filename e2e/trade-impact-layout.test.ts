@@ -31,7 +31,10 @@ for (const locale of locales) {
       };
       // The frame's marker cannot check a nested stock wrapper.
       await expect(
-        student.locator("#impact").locator("..").locator(".."),
+        student
+          .locator('[data-layout="content"], [data-layout="columns"]')
+          .filter({ has: student.locator("#price-chart-title") })
+          .last(),
       ).toHaveAttribute("data-layout", layouts[kind]);
       await expectImpactLayout(student, testInfo);
       await expectAccessibleScreen(student);

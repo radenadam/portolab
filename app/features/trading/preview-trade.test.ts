@@ -5,12 +5,9 @@ import {
   cashValuationForTest,
   ammnValuationForTest,
 } from "~/features/measures/measures-for-test.server";
-import { portfolioWeight } from "~/units/portfolio-weight";
-import { rupiah } from "~/units/rupiah";
 import { closeToForTest } from "~/features/measures/close-to-for-test";
 import { tradePortfolioForTest } from "./trade-portfolio-for-test.server";
 import { previewTrade } from "./preview-trade";
-import { stockImpactLots } from "./stock-impact-lots";
 import { sectorWeight } from "./sector-weight";
 import {
   orderLotsForTest,
@@ -105,40 +102,6 @@ for (const expected of cases) {
     expect(portfolio.orders).toEqual([]);
   });
 }
-
-test("sizes the three portfolio shares with fees, available cash, and the exchange cap", async () => {
-  const { ticket } = await tradePortfolioForTest();
-  const day = successValueForTest(ticket.day, "The trading day has rules");
-  const input = successValueForTest(ticket.impact, "The prices are stored");
-  if (ticket.quote === undefined) throw new Error("BBCA has a quote.");
-  // Decimal divides each budget by 498000 times 1.0015 and rounds down. The full-budget check still uses the rounded whole-rupiah fee.
-  for (const [share, available, count] of [
-    [0.05, 10_956_000, 5],
-    [0.1, 10_956_000, 10],
-    [0.2, 10_956_000, 21],
-    [0.2, 1_000_000, 2],
-    [0.1, 0, 0],
-  ] as const) {
-    expect(
-      stockImpactLots({
-        total: input.total,
-        available: rupiah(available),
-        share: portfolioWeight(share),
-        price: ticket.quote.price,
-        day,
-      }),
-    ).toBe(count);
-  }
-  expect(
-    stockImpactLots({
-      total: rupiah(1_000_000_000_000),
-      available: rupiah(1_000_000_000_000),
-      share: portfolioWeight(0.2),
-      price: ticket.quote.price,
-      day,
-    }),
-  ).toBe(day.rules.maximumLots);
-});
 
 test("measures cash alone before a first purchase and after a sale of the last holding", async () => {
   for (const [valuation, request, zero] of [

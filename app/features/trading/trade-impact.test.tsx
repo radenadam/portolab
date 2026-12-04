@@ -10,33 +10,22 @@ import { renderMarkupForTest } from "~/render-markup-for-test";
 import { markupTextForTest } from "~/markup-text-for-test";
 import { conceptLessonDataForTest } from "~/features/learning/concept-lesson-data-for-test";
 import { successValueForTest } from "~/success-value-for-test";
-import { rupiah } from "~/units/rupiah";
 import { fail } from "~/result";
 import { tradePortfolioForTest } from "./trade-portfolio-for-test.server";
-import { StockImpact, unpricedImpactText } from "./stock-impact";
+import { TicketForm } from "./ticket-form";
+import { blankOrderForm } from "./order-form-fields";
 import { TradeImpact } from "./trade-impact";
 import { previewTrade } from "./preview-trade";
-import {
-  purchaseForTest,
-  orderLotsForTest,
-  duringSessionForTest,
-  bbcaForTest,
-} from "./orders-for-test";
-import { readTicket } from "./read-ticket.server";
+import { purchaseForTest, orderLotsForTest } from "./orders-for-test";
+import type { readTicket } from "./read-ticket.server";
 import type { ClassId } from "~/features/classes/classes.schema";
 
 const classId = 7 as ClassId;
 
-// Python Decimal of preview-trade.test.ts also gives the trade cost as 9.1% of the portfolio when rounded to one decimal.
 const texts: Record<
   Locale,
   {
     labels: readonly string[];
-    share: string;
-    open: string;
-    purchase: string;
-    limited: string;
-    small: string;
     months: string;
     basis: string;
     ticketAxis: string;
@@ -62,21 +51,12 @@ const texts: Record<
       "Sekarang",
       "Sesudah",
       "Peta sebelum dan sesudah order",
-      "Sumbu risiko dampak order",
       "SML",
       "Tabel nilai pada peta dan SML",
       "Titik",
       "Bobot sekarang",
       "Bobot sesudah",
     ],
-    share: "Bagian portofolio",
-    open: "Buka tiket dengan 10 lot",
-    purchase:
-      "Jika Anda membeli 10 lot BBCA dari kas, senilai Rp\u00a04.987.470 atau sekitar 9,1% portofolio:",
-    limited:
-      "Jika Anda memakai kas yang tersedia untuk membeli 2 lot BBCA, senilai Rp\u00a0997.494:",
-    small:
-      "Anggaran 10% portofolio belum cukup untuk 1 lot BBCA yang memerlukan Rp\u00a0498.747. Buka tiket untuk menentukan jumlah lot.",
     months:
       "Portofolio Anda memakai 60 bulan. Perbandingan ini memakai 38 imbal hasil bulanan yang sama sebelum dan sesudah order, dari Agustus 2023 sampai September 2026, karena mencakup saham order ini.",
     basis:
@@ -114,21 +94,12 @@ const texts: Record<
       "Now",
       "After",
       "Map before and after the order",
-      "Trade impact risk axis",
       "SML",
       "Table of map values and SML",
       "Point",
       "Weight now",
       "Weight after",
     ],
-    share: "Share of portfolio",
-    open: "Open ticket with 10 lots",
-    purchase:
-      "If you buy 10 lots of BBCA from cash, costing IDR\u00a04,987,470 or about 9.1% of the portfolio:",
-    limited:
-      "If you use available cash to buy 2 lots of BBCA, costing IDR\u00a0997,494:",
-    small:
-      "The budget of 10% of the portfolio does not cover 1 lot of BBCA, which costs IDR\u00a0498,747. Open the ticket to set the number of lots.",
     months:
       "Your portfolio uses 60 months. This comparison uses the same 38 monthly returns before and after the order, from August 2023 to September 2026, because it includes the stock of this order.",
     basis:
@@ -150,92 +121,46 @@ const texts: Record<
   },
 };
 
+function renderTicket(ticket: ReturnType<typeof readTicket>): string {
+  return renderMarkupForTest(
+    <TicketForm
+      classId={classId}
+      code="BBCA"
+      side="buy"
+      search="?range=3m&lessonTask=9"
+      ticket={ticket}
+      fields={{ ...blankOrderForm, lots: "10" }}
+      rejection={undefined}
+      limitSteps={undefined}
+      restoreDraft={false}
+    />,
+    conceptLessonDataForTest(),
+    "/classes/7/stocks/BBCA/buy?range=3m&lessonTask=9&lots=10",
+  );
+}
+
 for (const locale of locales) {
   const text = texts[locale];
-  test(`keeps the buy ticket and learning context from the stock and both ticket sides in ${languageNames[locale]}`, async () => {
+  test(`shows the live preview, its calculations, and unavailable quote reasons in ${languageNames[locale]}`, async () => {
     switchLocaleForTest(locale);
     const { ticket } = await tradePortfolioForTest();
-    for (const path of [
-      "/classes/7/stocks/BBCA",
-      "/classes/7/stocks/BBCA/buy",
-      "/classes/7/stocks/BBCA/sell",
-    ]) {
-      const html = renderMarkupForTest(
-        <StockImpact classId={classId} ticket={ticket} code="BBCA" />,
-        conceptLessonDataForTest(),
-        `${path}?range=3m&lessonTask=9&lots=3&placed=77`,
-      );
-      expect(html).toContain(
-        'href="/classes/7/stocks/BBCA/buy?range=3m&amp;lessonTask=9&amp;lots=10"',
-      );
-    }
-  });
-  test(`shows the preview, its calculations, and each cash state in ${languageNames[locale]}`, async () => {
-    switchLocaleForTest(locale);
-    const { ticket, database, portfolio } = await tradePortfolioForTest();
-    const html = renderMarkupForTest(
-      <StockImpact classId={classId} ticket={ticket} code="BBCA" />,
-      conceptLessonDataForTest(),
-    );
-    for (const label of [
-      ...text.labels,
-      text.purchase,
-      text.basis,
-      ...text.values,
-    ])
+    const html = renderTicket(ticket);
+    for (const label of [...text.labels, text.basis, ...text.values])
       expect(html).toContain(markupTextForTest(label));
-    // The size of the example purchase sits under the title with its visible label, and the button that opens the ticket ends the sentence that the size changes.
     expect(html).toContain(
-      `</h2><div><span>${text.share}</span><nav aria-label="${text.share}">`,
+      'action="/classes/7/stocks/BBCA/buy?range=3m&amp;lessonTask=9"',
     );
-    expect(html).toContain(
-      `<div><p>${markupTextForTest(text.purchase)}</p><a href="/classes/7/stocks/BBCA/buy?lots=10" data-discover="true">${text.open}</a></div>`,
-    );
-    for (const [cash, expected] of [
-      [1_000_000, text.limited],
-      [2_500_000, text.small],
-    ] as const) {
-      const ticket = readTicket(
-        database,
-        {
-          ...portfolio,
-          cash: rupiah(cash),
-          ...(cash === 2_500_000 ? { holdings: [] } : {}),
-        },
-        {
-          code: "BBCA",
-          now: duringSessionForTest,
-          delayMinutes: bbcaForTest.delayMinutes,
-        },
-      );
-      expect(ticket.available).toBe(cash);
-      expect(
-        renderMarkupForTest(
-          <StockImpact classId={classId} ticket={ticket} code="BBCA" />,
-          conceptLessonDataForTest(),
-        ),
-      ).toContain(markupTextForTest(expected));
-    }
     for (const [codes, expected] of [
       [["WIFI"], text.missing[0]],
       [["WIFI", "UNVR"], text.missing[1]],
     ] as const) {
-      expect(unpricedImpactText(codes)).toBe(expected);
-      expect(
-        renderMarkupForTest(
-          <StockImpact
-            classId={classId}
-            ticket={{ ...ticket, impact: fail([...codes]) }}
-            code="BBCA"
-          />,
-          conceptLessonDataForTest(),
-        ),
-      ).toContain(markupTextForTest(expected ?? ""));
+      const missing = renderTicket({ ...ticket, impact: fail([...codes]) });
+      expect(missing).toContain(markupTextForTest(expected ?? ""));
+      expect(missing).not.toContain("data-impact-rows");
     }
   });
-  test(`keeps recovery steps specific to each portfolio owner in ${languageNames[locale]}`, async () => {
+  test(`keeps recovery steps specific to each portfolio owner in ${languageNames[locale]}`, () => {
     switchLocaleForTest(locale);
-    const { ticket } = await tradePortfolioForTest();
     const records = {
       kind: "missingRules",
       reason: "The fixture has no calendar.",
@@ -243,17 +168,6 @@ for (const locale of locales) {
     const rate = { kind: "noRiskFreeRate", date: "2026-10-31" } as const;
     for (const portfolioKind of ["membership", "demonstration"] as const) {
       const expected = orderFailureText(records, portfolioKind);
-      expect(
-        renderMarkupForTest(
-          <StockImpact
-            classId={classId}
-            code="BBCA"
-            ticket={{ ...ticket, day: fail(records) }}
-            portfolioKind={portfolioKind}
-          />,
-          conceptLessonDataForTest(),
-        ),
-      ).toContain(markupTextForTest(expected));
       const cases: { preview: TradePreview; text: string }[] = [
         { preview: fail({ kind: "order", failure: records }), text: expected },
         {
@@ -292,7 +206,7 @@ for (const locale of locales) {
       value: { originalMonths: { count: 60 } },
     });
     const html = renderMarkupForTest(
-      <TradeImpact preview={preview} code="AMMN" ticket />,
+      <TradeImpact preview={preview} code="AMMN" />,
       conceptLessonDataForTest(),
     );
     expect(html).toContain(markupTextForTest(text.months));

@@ -16,7 +16,7 @@ export async function expectMeasureList(
         for (const help of copy.querySelectorAll("button, [popover]")) {
           help.remove();
         }
-        return copy.textContent;
+        return copy.textContent.replaceAll("\u2060", "");
       }),
     )
     .toBe(text);

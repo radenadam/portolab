@@ -44,8 +44,8 @@ A reference occupies one paragraph, such as `{{formula:beta}}` or `{{table:tradi
 | `portfolio-variance` | `PortfolioVarianceFormula` in `portfolio-formulas.tsx`                                              |
 | `variance`           | `VarianceFormula` in `formulas.tsx`                                                                 |
 | `covariance`         | `CovarianceFormula` in `formulas.tsx`                                                               |
-| `correlation`        | `CorrelationFormula` in `formulas.tsx`                                                              |
-| `beta`               | `BetaFormula` in `formulas.tsx`                                                                     |
+| `correlation`        | `CorrelationFormula` in `comovement-formulas.tsx`                                                   |
+| `beta`               | `BetaFormula` in `comovement-formulas.tsx`                                                          |
 | `required-return`    | `RequiredReturnFormula` or `SecurityMarketLineFormula` in `capm-formulas.tsx` for the subject shown |
 | `jensens-alpha`      | `MarketLineFormula` in `capm-formulas.tsx`                                                          |
 | `sharpe`             | `SharpeRatioFormula` in `ratio-formulas.tsx`                                                        |

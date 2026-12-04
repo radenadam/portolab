@@ -196,10 +196,15 @@ async function openHeldStock(
   return { student, classPath, path };
 }
 
+function rangeStatistic(page: Page, help: string) {
+  return page
+    .locator("dt")
+    .filter({ has: page.getByRole("button", { name: help, exact: true }) })
+    .locator("..");
+}
+
 async function rangeLabelGap(page: Page, help: string): Promise<number> {
-  const statistic = page
-    .getByRole("button", { name: help, exact: true })
-    .locator("../..");
+  const statistic = rangeStatistic(page, help);
   const track = await statistic.getByRole("img").boundingBox();
   const labels = await statistic.locator("dd > svg + span").boundingBox();
   if (track === null || labels === null)
@@ -344,11 +349,7 @@ for (const locale of locales) {
         expect(day.top).toBeCloseTo(rangeGroup.top, 0);
         const tracks = await Promise.all(
           [text.dayHelp, text.rangeHelp].map((name) =>
-            student
-              .getByRole("button", { name, exact: true })
-              .locator("../..")
-              .getByRole("img")
-              .boundingBox(),
+            rangeStatistic(student, name).getByRole("img").boundingBox(),
           ),
         );
         const [dayTrack, yearTrack] = tracks;

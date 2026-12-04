@@ -73,7 +73,6 @@ export function TicketImpact({
         <TradeImpact
           preview={preview}
           code={code}
-          ticket
           axis={axis}
           portfolioKind={portfolioKind}
         />

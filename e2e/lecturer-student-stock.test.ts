@@ -15,8 +15,6 @@ const texts: Record<
   {
     back: string;
     mapTable: string;
-    measures: string;
-    calculation: string;
     data: string;
     range: string;
     month: string;
@@ -26,8 +24,6 @@ const texts: Record<
   id: {
     back: "‹ Kembali ke mahasiswa",
     mapTable: "Tabel titik pada peta",
-    measures: "Ukuran portofolio Raka",
-    calculation: "Lihat perhitungan",
     data: "Data dan metode",
     range: "Rentang grafik harga",
     month: "1 bln",
@@ -41,8 +37,6 @@ const texts: Record<
   en: {
     back: "‹ Back to students",
     mapTable: "Table of map points",
-    measures: "Portfolio measures of Raka",
-    calculation: "View calculation",
     data: "Data and method",
     range: "Price chart range",
     month: "1 mo",
@@ -90,13 +84,8 @@ for (const locale of locales) {
                 address.searchParams.set("axis", "risk");
                 await page.goto(address.href);
                 await page
-                  .getByRole("region", { name: text.measures, exact: true })
-                  .getByRole("button", { name: text.calculation })
-                  .first()
-                  .click();
-                await page
-                  .locator("#analysis-expectedReturn")
-                  .getByRole("button", { name: text.data, exact: true })
+                  .locator("summary")
+                  .filter({ hasText: text.data })
                   .click();
                 address.searchParams.set("data", "stocks");
                 link = page.locator("#stock-BBCA");

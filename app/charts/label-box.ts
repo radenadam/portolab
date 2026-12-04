@@ -176,7 +176,7 @@ export function boxAround(
 }
 
 // The outline and the small overhang beyond SVG text advances need room at every edge.
-export const labelOutlineRoom = 0.25;
+const labelOutlineRoom = 0.25;
 
 /** The box of the letters of a label, without the outline that keeps names and marks apart. A label of a line sits on the outline beside its line, so only its letters keep clear of lines. */
 export function inkOf(box: LabelBox): LabelBox {

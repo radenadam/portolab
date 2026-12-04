@@ -1,6 +1,6 @@
 # 0067. Shared parts have measured allowances
 
-- Status: Accepted. [Decision 0069](0069-the-review-of-19-november-2026-has-measured-allowances.md) replaces its JavaScript ceilings for demonstration analysis, student analysis, the stock page, the ticket, and the lecturer's student analysis, and its CSS ceilings for class home, Market, the stock page, and the lecturer's student summary.
+- Status: Accepted. [Decision 0069](0069-the-review-of-19-november-2026-has-measured-allowances.md) replaces its shared JavaScript ceiling, the JavaScript ceilings for class home, Market, Activity, demonstration summary, demonstration Activity, demonstration analysis, student analysis, Stock, Ticket, class ranking, and the lecturer's student summary, analysis, and journal, and the CSS ceilings for class home, Market, Stock, and the lecturer's student summary.
 - Date: 2026-11-18
 
 ## Context

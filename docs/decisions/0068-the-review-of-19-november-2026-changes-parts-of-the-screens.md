@@ -40,12 +40,13 @@
 ### Stocks and holdings
 
 - The tile of a stock has no border, and it stands in the middle of the code and the name beside it, so a row shares one center.
+- A logo has a transparent ground in the light theme and a white ground in the dark theme. The owner prepares the PNG with transparent pixels so both grounds can show through.
 - The row of Kas has no tile. It keeps empty room where a tile would be, so its name lines up with the codes above it.
 - A weight fills its share of a track from 0 to 100%, so the weights of a portfolio and its cash add up to one full track. Cash fills from the other end in the color of a strong line. This holds for the holdings of Beranda, the portfolio of a student for the lecturer, and the allocation of Analisis.
 - On the page of a stock, the way back is a small link "‹ Kembali ke …" above the name. The tile stands beside one column that holds the code with the star right after it, the name of the company, and the sector with the place of the stock in the portfolio, so the identity of the stock reads as one block. Beli and Jual stand at the end of the row of the name. On a phone they are a bar fixed above the tab bar, and the page keeps room for it.
 - The price chart has a visible title in a row with its choice of range. The choice is a segmented choice like every other choice of a view, and its labels read "1 bln, 3 bln, 1 thn, 5 thn" in Bahasa Indonesia and "1 mo, 3 mo, 1 yr, 5 yr" in English.
 - The four numbers of a position share one row on a wide screen.
-- In Dampak, the choice of the size of the example purchase has a visible label under the title. "Buka tiket" ends the row of the sentence that the size changes, and the choice of the axis shares a row with the legend of the map.
+- Dampak shows the live comparison inside the order ticket using its lots, price, and side. The choice of axis shares a row with the map legend. The stock page opens the ticket from Beli or Jual.
 - The docked order ticket is a panel only as tall as its form, so no empty panel runs down beside the page. It stays in view while the page scrolls and moves along its whole column, and it keeps the gap of the page above and below it, also while the note of a sample class stands above the page, so the standard of `AGENTS.md` that columns side by side end on one line excepts such a panel, and `e2e/expect-layout.ts` measures its column to the end of its track.
 - The list of Beranda since the last visit scrolls inside its card after about four rows. It holds no control, so like such a popover it is a stop of the Tab key.
 
@@ -88,6 +89,8 @@ This record replaces these rules:
 - In decision 0035, the bars of the spread of a class, the short line of its median, the table that keeps every student below the class map, and the return to a row of that table or to the administration.
 - In decision 0040, the semester, the session, and the notice about a missing date of session 1 on Kelas.
 - In decision 0041, the selected student in the address of Mahasiswa, the panel that selecting a student opens with what it shows and links, and a link from Kelas that selects a student outside the visible rows.
+- In decision 0054, the example purchase and live comparison on the stock page.
+- In decision 0059, the ground behind a company logo.
 
 ## Alternatives
 
