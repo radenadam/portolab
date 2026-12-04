@@ -204,6 +204,7 @@ export function AnalysisView({
       <AnalysisPointCalculations holdings={holdings} />
       {market !== undefined && (
         <Popover
+          kind="card"
           id="analysis-market"
           label={marketIndex.code}
           placement="belowEnd"

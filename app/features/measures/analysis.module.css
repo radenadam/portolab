@@ -92,7 +92,7 @@
   }
   .insight > span {
     flex: 1;
-    min-inline-size: min(100%, var(--width-concept-card));
+    min-inline-size: min(100%, var(--width-popover-card));
   }
   .insight .link {
     margin-inline-start: auto;
@@ -216,21 +216,11 @@
     composes: surface from "../../panel.module.css";
     padding: var(--space-2) var(--space-panel);
   }
-  /* A calculation that opens in place is as wide as a "?" card, so its sentences wrap instead of stretching the popover across the screen. Its parts follow each other with the gap of a card. */
+  /* The parts of a calculation that opens in place follow each other with the gap of a card, and none of them widens the card, so a wide table scrolls inside its own frame. */
   .calculation {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
-    inline-size: min(
-      var(--width-concept-card),
-      calc(100vw - 4 * var(--space-3))
-    );
-    padding-block: var(--space-3);
-  }
-  .calculation:has(table) {
-    inline-size: min(
-      var(--width-concept-card-table),
-      calc(100vw - 4 * var(--space-3))
-    );
   }
   .dataSection > summary {
     font-weight: 600;

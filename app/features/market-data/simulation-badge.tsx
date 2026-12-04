@@ -31,6 +31,7 @@ export function SimulationBadge({
         <span aria-hidden="true">?</span>
       </PopoverButton>
       <Popover
+        kind="card"
         id={cardId}
         label={m.market_data_simulation_title()}
         placement="belowEnd"

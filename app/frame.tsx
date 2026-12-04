@@ -126,6 +126,7 @@ export function Frame({
                       <Avatar name={profile.name} look="plain" />
                     </PopoverButton>
                     <Popover
+                      kind="menu"
                       id={profileId}
                       label={m.app_profile_title()}
                       placement="belowEnd"

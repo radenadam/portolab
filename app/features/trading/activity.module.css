@@ -25,10 +25,8 @@
   .confirmation {
     display: flex;
     flex-wrap: wrap;
-    max-inline-size: var(--width-concept-card);
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
   }
 
   .confirmation > p {

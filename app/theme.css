@@ -128,13 +128,14 @@
     --size-learning-icon: 1rem;
     --width-rail: 4.75rem;
     --width-rail-item: 3.875rem;
-    /* A menu that opens in place is wide enough for the name of a class beside its mark. */
-    --width-popover: 16.25rem;
+    /* A menu that opens in place has one width, which holds the switch of the language in the menu of the profile with the full name of each language on one line, so the menu opens at its final size also before the font of the page loads. A longer name of a class wraps. */
+    --width-popover: 17.5rem;
     /* A popover holds a short card or a few rows, and a longer list scrolls inside it, so it never covers the whole screen. */
     --size-popover-height: 30rem;
     --size-since-list: 18rem;
-    --width-concept-card: 24rem;
-    --width-concept-card-table: 32rem;
+    /* A card that opens in place, such as a "?" card, and a card that holds a table. */
+    --width-popover-card: 24rem;
+    --width-popover-table: 32rem;
     --width-trade-button: 7.5rem;
     --width-impact-sentence: 20rem;
     --width-analysis-scale: 4.5rem;

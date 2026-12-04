@@ -212,6 +212,7 @@ export function TimeSeriesChart<
         </details>
       ) : (
         <Popover
+          kind="card"
           id={tablePopover}
           label={tableLabel}
           placement="belowEnd"

@@ -24,6 +24,8 @@ import type { MapLabels, PlacedLabels } from "./map-labels";
 import { keptNameRoom } from "./map-labels";
 import { valueMarkGap } from "./value-mark";
 import styles from "./risk-map.module.css";
+import { openPopoverBeside } from "~/popover";
+import { pointButton } from "./point-button";
 import { useIsInBrowser } from "~/use-is-in-browser";
 import { useMapLabels } from "./use-map-labels";
 
@@ -176,9 +178,7 @@ export function RiskMap<Across extends number, Up extends number>({
       nearest === undefined ? undefined : stops[nearest]?.point.popover;
     if (popover !== undefined) {
       event.preventDefault();
-      document
-        .getElementById(popover)
-        ?.showPopover({ source: event.currentTarget });
+      openPopoverBeside(popover, pointButton(event.currentTarget, popover));
     }
   };
   const actions = (
@@ -186,7 +186,7 @@ export function RiskMap<Across extends number, Up extends number>({
   );
   if (!isInBrowser || shown === undefined) {
     return (
-      <div className={mapClass}>
+      <div className={mapClass} data-risk-map="">
         <div className={plotClass} style={style}>
           <div ref={areaRef} className={styles["area"]}>
             {drawing}
@@ -207,6 +207,7 @@ export function RiskMap<Across extends number, Up extends number>({
   return (
     <div
       className={mapClass}
+      data-risk-map=""
       onPointerDown={markPointer}
       onPointerMove={markPointer}
       onPointerLeave={sliderProps.onPointerLeave}
@@ -229,9 +230,10 @@ export function RiskMap<Across extends number, Up extends number>({
               shown.point.popover !== undefined
             ) {
               event.preventDefault();
-              document
-                .getElementById(shown.point.popover)
-                ?.showPopover({ source: event.currentTarget });
+              openPopoverBeside(
+                shown.point.popover,
+                pointButton(event.currentTarget, shown.point.popover),
+              );
             }
           }
         }}

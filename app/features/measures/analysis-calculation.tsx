@@ -20,7 +20,7 @@ export function AnalysisCalculation({
   children?: ReactNode;
 }): ReactNode {
   return (
-    <Popover id={id} label={title} placement="belowEnd">
+    <Popover kind="card" id={id} label={title} placement="belowEnd">
       <div className={styles["calculation"]}>
         <CalculationPart title={title} level={2} row={row} />
         {row.inputs}

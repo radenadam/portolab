@@ -155,6 +155,7 @@ export function ClassTeachingCards({
         )}
         {overview.reasons.length > recentReasonCount && (
           <Popover
+            kind="card"
             id={allReasonsId}
             label={m.classes_reasons_title()}
             placement="aboveStart"

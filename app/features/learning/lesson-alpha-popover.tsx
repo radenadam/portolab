@@ -31,7 +31,12 @@ export function LessonAlphaPopover({
   holding: AnalysisHolding;
 }): ReactNode {
   return (
-    <Popover id={id} label={lessonAlphaLabel(holding)} placement="aboveStart">
+    <Popover
+      kind="card"
+      id={id}
+      label={lessonAlphaLabel(holding)}
+      placement="aboveStart"
+    >
       <div className={styles["calculation"]}>
         <CalculationPart
           title={holdingAlphaTitle(holding.code)}

@@ -70,7 +70,7 @@ export function ConceptHelp({
           <span aria-hidden="true">?</span>
         </PopoverButton>
       </span>
-      <Popover id={id} label={title} placement="belowEnd">
+      <Popover kind="card" id={id} label={title} placement="belowEnd">
         <div className={styles["card"]}>
           <p className={styles["title"]}>
             <NumberText>{title}</NumberText>

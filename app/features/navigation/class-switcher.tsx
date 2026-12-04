@@ -52,6 +52,7 @@ export function ClassSwitcher({
         <Icon name="chevronDown" className={styles["chevron"]} />
       </PopoverButton>
       <Popover
+        kind="menu"
         id={switcherId}
         label={m.navigation_class_switcher_label()}
         placement="belowStart"
