@@ -94,7 +94,7 @@ async function gutterProblems(page: Page): Promise<LayoutProblem[]> {
  * - `cells`: no cell of a table holds more than its column shows.
  * - `numbers`: a number keeps its digits, unit, sign, and arrow on one line, including text split between inline elements.
  * - `codes`: the code of a stock or of the IHSG never breaks inside.
- * - `words`: a word of a label never breaks inside, which `wordProblems` checks.
+ * - `words`: a word of a label never breaks inside, which `inspectWords` checks.
  * - `help`: a "?" that opens help stands on the line of the last word before it, so it never stands alone on a line.
  */
 export async function layoutProblems(page: Page): Promise<LayoutProblem[]> {
@@ -169,88 +169,86 @@ function inspectWords(selector: string | null): LayoutProblem[] {
   return problems;
 }
 
-/** Returns each word of a label that breaks inside, as `inspectWords` finds it, in a part that a selector names. */
-export async function wordProblems(
-  page: Page,
-  selector: string | null,
-): Promise<LayoutProblem[]> {
-  return page.evaluate(inspectWords, selector);
-}
-
 /** The most stops of a chart that `openedPartProblems` walks, from its first stop, before it checks its last stop, so a chart of a year of days takes a bounded time. */
 const walkedStops = 40;
 
 /**
- * Returns each word of a label that breaks inside in the parts that a reader opens on a page, which the page as it loads hides: each popover that a visible button opens, each closed section of the main part, and the tooltip of each stop of each chart that a keyboard moves as a slider. It closes each part again before it opens the next.
+ * Returns each word of a label that breaks inside in the parts that a reader opens on a page, which the page as it loads hides: each popover that a visible button opens, each closed section of the main part, and the tooltip of each stop of each chart that a keyboard moves as a slider. It closes each part again before it opens the next. The browser runs the whole walk at once, because a walk with a request for each stop would take longer than a walk of every page may.
  */
 export async function openedPartProblems(page: Page): Promise<LayoutProblem[]> {
-  const problems: LayoutProblem[] = [];
-  const popovers = await page.evaluate(() => [
-    ...new Set(
-      [...document.querySelectorAll("[popovertarget]")]
-        .filter((button) => button.checkVisibility())
-        .map((button) => button.getAttribute("popovertarget") ?? ""),
-    ),
-  ]);
-  for (const id of popovers) {
-    const selector = `[id="${id}"]`;
-    const opened = await page.evaluate((selector) => {
-      const popover = document.querySelector<HTMLElement>(selector);
-      if (popover === null || popover.matches(":popover-open")) return false;
-      popover.showPopover();
-      return true;
-    }, selector);
-    if (!opened) continue;
-    problems.push(...(await wordProblems(page, selector)));
-    await page.evaluate((selector) => {
-      document.querySelector<HTMLElement>(selector)?.hidePopover();
-    }, selector);
-  }
-  const sections = await page.evaluate(() => {
-    const closed = [
-      ...document.querySelectorAll("main details:not([open])"),
-    ].filter((section) => section.checkVisibility());
-    closed.forEach((section, index) => {
-      section.setAttribute("data-opened-part", String(index));
-    });
-    return closed.length;
-  });
-  for (let index = 0; index < sections; index += 1) {
-    const selector = `[data-opened-part="${String(index)}"]`;
-    await page.evaluate((selector) => {
-      document
-        .querySelector<HTMLDetailsElement>(selector)
-        ?.setAttribute("open", "");
-    }, selector);
-    problems.push(...(await wordProblems(page, selector)));
-    await page.evaluate((selector) => {
-      document
-        .querySelector<HTMLDetailsElement>(selector)
-        ?.removeAttribute("open");
-    }, selector);
-  }
-  const sliders = page.locator("main [role=slider]").filter({ visible: true });
-  for (let index = 0; index < (await sliders.count()); index += 1) {
-    const slider = sliders.nth(index);
-    await slider.evaluate((element) => {
-      element.parentElement?.setAttribute("data-opened-chart", "");
-    });
-    await slider.focus();
-    await page.keyboard.press("Home");
-    const stops = Number((await slider.getAttribute("aria-valuemax")) ?? "0");
-    const found = new Map<string, LayoutProblem>();
-    for (let stop = 0; stop <= Math.min(stops, walkedStops); stop += 1) {
-      for (const problem of await wordProblems(page, "[data-opened-chart]"))
-        found.set(problem.text, problem);
-      await page.keyboard.press(stop < walkedStops ? "ArrowRight" : "End");
+  // The walk runs in the browser, which needs the check of words beside it.
+  await page.evaluate(
+    `window.inspectWordsOfCheck = ${inspectWords.toString()}`,
+  );
+  return page.evaluate(inspectOpenedParts, walkedStops);
+}
+
+// Playwright sends this function to the browser as its source, so it holds every helper that it calls but `inspectWords`, which `openedPartProblems` gives the window first.
+async function inspectOpenedParts(mostStops: number): Promise<LayoutProblem[]> {
+  const words = (
+    window as unknown as {
+      inspectWordsOfCheck: (selector: string | null) => LayoutProblem[];
     }
-    problems.push(...found.values());
-    await slider.evaluate((element) => {
-      element.parentElement?.removeAttribute("data-opened-chart");
-      (element as HTMLElement).blur();
+  ).inspectWordsOfCheck;
+  const problems = new Map<string, LayoutProblem>();
+  function note(selector: string): void {
+    for (const problem of words(selector)) problems.set(problem.text, problem);
+  }
+  async function nextFrame(): Promise<void> {
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
     });
   }
-  return problems;
+  const popovers = new Set(
+    [...document.querySelectorAll("[popovertarget]")]
+      .filter((button) => button.checkVisibility())
+      .map((button) => button.getAttribute("popovertarget") ?? ""),
+  );
+  for (const id of popovers) {
+    const popover = document.getElementById(id);
+    if (popover === null || popover.matches(":popover-open")) continue;
+    popover.showPopover();
+    await nextFrame();
+    note(`[id="${id}"]`);
+    popover.hidePopover();
+  }
+  const sections = [
+    ...document.querySelectorAll("main details:not([open])"),
+  ].filter((section) => section.checkVisibility());
+  for (const section of sections) {
+    section.setAttribute("data-opened-part", "");
+    section.setAttribute("open", "");
+    await nextFrame();
+    note("[data-opened-part]");
+    section.removeAttribute("open");
+    section.removeAttribute("data-opened-part");
+  }
+  const sliders = [
+    ...document.querySelectorAll<HTMLElement>("main [role=slider]"),
+  ].filter((slider) => slider.checkVisibility());
+  for (const slider of sliders) {
+    slider.parentElement?.setAttribute("data-opened-chart", "");
+    slider.focus();
+    const press = (key: string): void => {
+      slider.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true }),
+      );
+    };
+    press("Home");
+    await nextFrame();
+    const stops = Number(slider.getAttribute("aria-valuemax") ?? "0");
+    for (let stop = 0; stop <= Math.min(stops, mostStops); stop += 1) {
+      note("[data-opened-chart]");
+      press(stop < mostStops ? "ArrowRight" : "End");
+      await nextFrame();
+    }
+    note("[data-opened-chart]");
+    slider.parentElement?.removeAttribute("data-opened-chart");
+    slider.blur();
+  }
+  return [...problems.values()];
 }
 
 // Playwright sends this function to the browser as its source, so it holds every helper that it calls.
