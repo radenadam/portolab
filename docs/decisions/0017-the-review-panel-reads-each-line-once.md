@@ -1,6 +1,6 @@
 # 0017. The review panel reads each line once
 
-- Status: Accepted. [Decision 0037](0037-merges-of-main-have-their-own-capped-review-rounds.md) changes how merge resolutions are selected, which rounds may review them after the ordinary cap, and how the caps interact. [Decision 0043](0043-finding-fixes-and-merges-share-a-push-with-separate-charges.md) sizes the ordinary cap from measured rounds and changes how a finding fix can accompany a merge. [Decision 0073](0073-the-reviewer-runs-on-sonnet-at-high-effort.md) sets which model and which effort each agent of the panel uses.
+- Status: Accepted. [Decision 0037](0037-merges-of-main-have-their-own-capped-review-rounds.md) changes how merge resolutions are selected, which rounds may review them after the ordinary cap, and how the caps interact. [Decision 0043](0043-finding-fixes-and-merges-share-a-push-with-separate-charges.md) sizes the ordinary cap from measured rounds and changes how a finding fix can accompany a merge. [Decision 0073](0073-the-reviewer-runs-on-sonnet-at-high-effort.md) sets which model and which effort each agent of the panel uses. [Decision 0076](0076-large-reviews-run-in-bounded-file-shards.md) changes how many reviewers run, how the workflow passes their answers, and how the gate checks coverage.
 - Date: 2026-11-03
 
 ## Context

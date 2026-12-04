@@ -63,6 +63,8 @@ function withoutModernFields(value: object): Record<string, unknown> {
   );
 }
 
+const docsLenses = ["consistency", "docs", "standards"];
+
 test("reviews the whole change in the first round", () => {
   expect(
     planReview(
@@ -77,8 +79,9 @@ test("reviews the whole change in the first round", () => {
     round: 1,
     mergeRounds: 0,
     since: undefined,
-    lenses: ["consistency", "docs", "standards"],
+    lenses: docsLenses,
     files: ["docs/product.md"],
+    shards: [{ files: [docs.path], lenses: docsLenses }],
     previous: stateBeforeFirstRound,
   });
 });
@@ -108,6 +111,7 @@ test("passes without an agent when no file changed and no finding is open", () =
     since: head,
     lenses: [],
     files: [],
+    shards: [],
     previous,
   });
 });
@@ -202,7 +206,8 @@ test("reviews only merge resolutions after the ordinary cap, through the last ex
         mergeRounds: mergeRounds + 1,
         since: head,
         files: [docs.path],
-        lenses: ["consistency", "docs", "standards"],
+        lenses: docsLenses,
+        shards: [{ files: [docs.path], lenses: docsLenses }],
         previous,
       });
     }
@@ -608,9 +613,13 @@ test("reads a plan from an older pull request head when the final job runs newer
   );
   const legacy = {
     ...withoutModernFields(plan),
+    shards: undefined,
     previous: withoutModernFields(plan.previous),
   };
-  expect(parseReviewPlan(legacy, "PLAN")).toEqual({ ok: true, value: plan });
+  expect(parseReviewPlan(legacy, "PLAN")).toEqual({
+    ok: true,
+    value: { ...plan, shards: undefined },
+  });
 });
 
 test("rejects a plan that names a lens outside the panel or files that are not a list of paths", () => {
@@ -651,7 +660,7 @@ test("describes the whole change and each ordinary incremental plan through the 
     [docs],
   );
   expect(describeReviewScope(first, "origin/main")).toBe(
-    "They hold the whole change, and `git diff origin/main...HEAD -- <path>` shows what changed in one of them.",
+    "Read the whole diff of each listed file with `git diff origin/main...HEAD -- <path>`.",
   );
   const histories: ReviewHistory[] = [
     { since: head, commitScope: "author" },
@@ -667,7 +676,7 @@ test("describes the whole change and each ordinary incremental plan through the 
     const plan = planReview(stateAfter(1, [openFinding]), history, [docs]);
     expect(plan).toMatchObject({ kind: "review", mergeRounds: 0 });
     expect(describeReviewScope(plan, "origin/main")).toBe(
-      `They hold what changed since ${head}, the head that the panel last reviewed, because earlier rounds reviewed the rest of the change. \`git diff ${head} HEAD -- <path>\` shows what changed in one of them since then, and \`git diff origin/main...HEAD -- <path>\` shows its whole change.`,
+      `Review changes to the listed files since ${head}, the head that the panel last reviewed. \`git diff ${head} HEAD -- <path>\` shows what changed in one file since then, and \`git diff origin/main...HEAD -- <path>\` shows its whole change.`,
     );
   }
 });
@@ -697,7 +706,7 @@ test("describes only manual resolutions for pure and combined extra merge plans"
       mergeRounds: previous.mergeRounds + 1,
     });
     expect(describeReviewScope(plan, "origin/main")).toBe(
-      `They hold manual base merge resolutions since ${head}. Read only their remerge diffs with \`git log --first-parent --merges --diff-merges=remerge -p ${head}..HEAD -- <path>\`.`,
+      `The listed files have manual base merge resolutions since ${head}. Read only their remerge diffs with \`git log --first-parent --merges --diff-merges=remerge -p ${head}..HEAD -- <path>\`.`,
     );
   }
 });

@@ -4,13 +4,13 @@ import type { Result } from "../app/result.ts";
 import { describeAgentRun, parseAgentRun } from "./agent-run.ts";
 import { parseJsonWith, parseOptionalJsonWith } from "./json.ts";
 import { parseFixChecks } from "./review-fix-checks.ts";
-import { parseReviewerReport, parseVerdicts } from "./review-findings.ts";
+import { parseVerdicts } from "./review-findings.ts";
 import {
   parseCommitHash,
   parseJobResults,
   parsePullRequestNumber,
 } from "./review-inputs.ts";
-import { buildRoundReport, parseReviewPlan } from "./review-plan.ts";
+import { readPanelPlan, readReviewerOutputs } from "./review-panel-outputs.ts";
 import { stateMarker } from "./review-state.ts";
 import { runCommand } from "./run-command.ts";
 import {
@@ -58,24 +58,16 @@ if (Object.values(jobResults.value).includes("cancelled")) {
 }
 
 // A job that did not finish gives an empty output, which stays undefined, and the summary judges whether the plan needed it.
-const plan = parseOptionalJsonWith(
-  process.env["PLAN"],
-  "PLAN",
-  parseReviewPlan,
-);
-if (!plan.ok || plan.value === undefined) {
+const plan = readPanelPlan(process.env);
+if (!plan.ok) {
   const unplanned = unplannedReview(
     jobResults.value["plan"] ?? "missing",
-    plan.ok ? undefined : plan.failure,
+    plan.failure,
   );
   postReview(pullRequest.value, unplanned.body);
   exitWithFailure([unplanned.verdict], writeScriptFailure);
 }
-const reviewerReport = parseOptionalJsonWith(
-  process.env["REVIEWER_OUTPUT"],
-  "REVIEWER_OUTPUT",
-  parseReviewerReport,
-);
+const reviewers = readReviewerOutputs(plan.value, process.env);
 const verdicts = parseOptionalJsonWith(
   process.env["VERIFIER_OUTPUT"],
   "VERIFIER_OUTPUT",
@@ -89,40 +81,34 @@ const fixChecks =
         "VERIFIER_OUTPUT",
         parseFixChecks,
       );
-const reviewerRun = parseOptionalJsonWith(
-  process.env["REVIEWER_RUN"],
-  "REVIEWER_RUN",
-  parseAgentRun,
-);
 const verifierRun = parseOptionalJsonWith(
   process.env["VERIFIER_RUN"],
   "VERIFIER_RUN",
   parseAgentRun,
 );
-const inputProblems = failuresOf([
-  reviewerReport,
-  verdicts,
-  fixChecks,
-  reviewerRun,
-  verifierRun,
-]);
-const reviewerAnswer = reviewerReport.ok ? reviewerReport.value : undefined;
-// An agent that did not run leaves its measure empty.
-const runs: string[] = [];
-if (reviewerRun.ok && reviewerRun.value !== undefined) {
-  runs.push(describeAgentRun("reviewer", reviewerRun.value));
+const inputProblems = [
+  ...reviewers.problems,
+  ...failuresOf([verdicts, fixChecks, verifierRun]),
+];
+const downloadResult = process.env["REVIEWER_DOWNLOAD_RESULT"];
+if (
+  plan.value.kind === "review" &&
+  plan.value.shards !== undefined &&
+  downloadResult !== "success"
+) {
+  inputProblems.push(
+    "The step that downloads the reviewer outputs did not succeed. Its log names the reason.",
+  );
 }
+// An agent that did not run leaves its measure empty.
+const runs = reviewers.runs;
 if (verifierRun.ok && verifierRun.value !== undefined) {
   runs.push(describeAgentRun("verifier", verifierRun.value));
 }
 const outcome = summarizeReview({
   plan: plan.value,
   reviewedHead: reviewedHead.value,
-  // A round that checks has a report without a reviewer, but a review round has none until the reviewer answers.
-  report:
-    plan.value.kind !== "review" || reviewerAnswer !== undefined
-      ? buildRoundReport(plan.value, reviewerAnswer)
-      : undefined,
+  report: reviewers.report,
   verdicts: verdicts.ok ? verdicts.value : undefined,
   fixChecks: fixChecks.ok ? fixChecks.value : undefined,
   jobResults: jobResults.value,
