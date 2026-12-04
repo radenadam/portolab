@@ -91,6 +91,7 @@ export interface Services {
   companyLogos: CompanyLogoFiles;
   database: Database;
   priceSource: PriceSource;
+  recordedAt: Date | undefined;
   passwordLimiters: PasswordLimiters;
   joinLimiters: JoinLimiters;
   stop: () => void;
@@ -99,8 +100,8 @@ export interface Services {
 /** Opens the database and prepares request services. The live server starts the price job, including checks of open orders and warnings about missing market rules, and sweeps expired sessions. A recording has stored closes and needs only the initial quote update. */
 export async function startServices(
   settings: ServiceSettings,
-  recordedAt?: Date,
 ): Promise<Services> {
+  const { recordedAt } = settings;
   const database = openDatabase(
     settings.databasePath,
     settings.migrationsFolder,
@@ -139,7 +140,7 @@ export async function startServices(
       await runQuoteUpdate(priceSettings, recordedAt, priceRequestSignal());
     }
     return {
-      ...createRequestServices(database, priceSource, stop),
+      ...createRequestServices(database, priceSource, { stop, recordedAt }),
       companyLogos,
     };
   } catch (error) {
@@ -152,23 +153,20 @@ export async function startServices(
 export function createRequestServices(
   database: Database,
   priceSource: PriceSource,
-  stop: () => void,
+  { stop, recordedAt }: Pick<Services, "stop" | "recordedAt">,
 ): Services {
   return {
     companyLogos: new Map(),
     database,
     priceSource,
+    recordedAt,
     passwordLimiters: createPasswordLimiters(),
     joinLimiters: createJoinLimiters(),
     stop,
   };
 }
 
-/** Browser tests pass the moment their recorded data describes. */
-export function createApp(
-  services: Services,
-  recordedAt?: Date,
-): RequestHandler {
+export function createApp(services: Services): RequestHandler {
   const app = Router();
   app.get(companyLogoPath(":code"), (request, response) => {
     const code = parseStockCode(
@@ -195,7 +193,7 @@ export function createApp(
         context.set(companyLogoFilesContext, services.companyLogos);
         context.set(databaseContext, services.database);
         context.set(priceSourceContext, services.priceSource);
-        context.set(requestMomentContext, recordedAt ?? new Date());
+        context.set(requestMomentContext, services.recordedAt ?? new Date());
         context.set(passwordLimitersContext, services.passwordLimiters);
         context.set(joinLimitersContext, services.joinLimiters);
         context.set(clientAddressContext, clientAddress(request));

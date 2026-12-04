@@ -200,6 +200,9 @@ for (const locale of locales) {
       await expect(student.getByText(text.far, { exact: true })).toBeVisible();
       const nim = "W".repeat(nimMaximumLength);
       await saveNim(student, text, nim);
+      await expect(field).toHaveValue(nim);
+      await saveNim(student, text, ` ${nim} `);
+      await expect(field).toHaveValue(nim);
       await student.reload();
       await expect(field).toHaveValue(nim);
       await expectAccessibleScreen(student);

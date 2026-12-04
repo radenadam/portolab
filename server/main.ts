@@ -7,7 +7,8 @@ import { exitWithFailure } from "../app/exit-with-failure.server.ts";
 import { localNetworkAddresses } from "../app/local-network.server.ts";
 import { secondMilliseconds } from "../app/time-units.ts";
 import { writeLog } from "../app/write-log.server.ts";
-import { failuresOf } from "../app/result.ts";
+import { failuresOf, succeed } from "../app/result.ts";
+import type { Result } from "../app/result.ts";
 import {
   parseCommandLine,
   parseDatabasePath,
@@ -24,11 +25,8 @@ interface Services {
 
 // The build is this program's own server/app.ts, not outside data, so its type is asserted instead of parsed.
 interface ServerBuild {
-  startServices: (
-    settings: ServiceSettings,
-    recordedAt?: Date,
-  ) => Promise<Services>;
-  createApp: (services: Services, recordedAt?: Date) => RequestHandler;
+  startServices: (settings: ServiceSettings) => Promise<Services>;
+  createApp: (services: Services) => RequestHandler;
 }
 
 const buildDirectory = join(import.meta.dirname, "..", "build");
@@ -36,8 +34,12 @@ const buildDirectory = join(import.meta.dirname, "..", "build");
 const serverBuildPath = join(buildDirectory, "server", "index.js");
 const shutdownTimeoutMilliseconds = 10 * secondMilliseconds;
 
-/** Starts the HTTP server. Browser fixtures pass the moment of their recorded data. */
-export async function main(recordedAt?: Date): Promise<void> {
+/** Browser fixtures supply a reader for the moment of their recorded data so its errors can join the other startup errors. */
+export async function main(
+  readRecordedMoment?: (
+    environment: Readonly<NodeJS.ProcessEnv>,
+  ) => Result<Date, string>,
+): Promise<void> {
   // Every setting is read before the server stops on any of them, so the log names every wrong setting at once.
   const commandLine = parseCommandLine(
     process.argv.slice(2),
@@ -56,12 +58,14 @@ export async function main(recordedAt?: Date): Promise<void> {
     process.env["COMPANY_LOGOS_PATH"],
     "COMPANY_LOGOS_PATH",
   );
+  const recordedAt = readRecordedMoment?.(process.env) ?? succeed(undefined);
   if (
     !commandLine.ok ||
     !port.ok ||
     !priceSource.ok ||
     !databasePath.ok ||
-    !companyLogosPath.ok
+    !companyLogosPath.ok ||
+    !recordedAt.ok
   ) {
     exitWithFailure(
       failuresOf([
@@ -70,6 +74,7 @@ export async function main(recordedAt?: Date): Promise<void> {
         priceSource,
         databasePath,
         companyLogosPath,
+        recordedAt,
       ]),
       writeError,
     );
@@ -80,6 +85,7 @@ export async function main(recordedAt?: Date): Promise<void> {
     priceSource: priceSource.value,
     databasePath: databasePath.value,
     migrationsFolder: join(import.meta.dirname, "..", migrationsFolderName),
+    recordedAt: recordedAt.value,
   };
   // Each mode serves the app in its own way, so a new mode is a type error until it has one.
   const serveApp: Record<
@@ -88,8 +94,7 @@ export async function main(recordedAt?: Date): Promise<void> {
   > = {
     development: (server, settings) =>
       serveWithDevServer(server, settings, hotReloadPort),
-    production: (server, settings) =>
-      serveBuiltApp(server, settings, recordedAt),
+    production: serveBuiltApp,
   };
 
   const server = express();
@@ -177,12 +182,11 @@ async function serveWithDevServer(
 async function serveBuiltApp(
   server: Express,
   settings: ServiceSettings,
-  recordedAt: Date | undefined,
 ): Promise<Services> {
   const build = (await import(
     pathToFileURL(serverBuildPath).href
   )) as ServerBuild;
-  const services = await build.startServices(settings, recordedAt);
+  const services = await build.startServices(settings);
   server.use(
     "/assets",
     express.static(join(buildDirectory, "client", "assets"), {
@@ -191,7 +195,7 @@ async function serveBuiltApp(
     }),
   );
   server.use(express.static(join(buildDirectory, "client"), { maxAge: "1h" }));
-  server.use(build.createApp(services, recordedAt));
+  server.use(build.createApp(services));
   return services;
 }
 

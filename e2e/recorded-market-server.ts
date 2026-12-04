@@ -163,11 +163,11 @@ export async function recordedMarketServer(recordedAt?: Date) {
     const build = (await import(
       pathToFileURL(join(root, "build/server/index.js")).href
     )) as {
-      createApp: (services: unknown, recordedAt: Date) => RequestHandler;
+      createApp: (services: unknown) => RequestHandler;
       createRequestServices: (
         database: Database,
         priceSource: PriceSource,
-        stop: () => void,
+        options: { stop: () => void; recordedAt: Date },
       ) => unknown;
     };
     const app = express();
@@ -189,9 +189,8 @@ export async function recordedMarketServer(recordedAt?: Date) {
                 fail("The snapshot server keeps its recorded closes."),
               ),
           },
-          () => undefined,
+          { stop: () => undefined, recordedAt: recordedAt ?? measuredAt },
         ),
-        recordedAt ?? measuredAt,
       ),
     );
     const listener = app.listen(0, "127.0.0.1");
