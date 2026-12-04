@@ -5,11 +5,11 @@
 
 ## Context
 
-[Issue #348](https://github.com/radenadam/portolab/issues/348) records two attempts to review the 471 files of #345. Sonnet at high effort answered in 37 seconds and 17 turns. Opus at medium effort answered in 42 seconds and 16 turns. Both answers omitted almost every file. The coverage check caught both failures. The plan assigned the entire diff to one session, so switching models left the same amount of reading and reporting for one reviewer.
+[Issue #348](https://github.com/radenadam/portolab/issues/348) records two attempts to review the 471 files of #345. Sonnet at high effort answered in 37 seconds and 17 turns. Opus at medium effort answered in 42 seconds and 16 turns. Both answers omitted almost every file. The coverage check caught both failures. The plan assigned the entire diff to one session, so switching models left the same amount of reading and reporting for one reviewer. Each reviewer split that work among helper agents that could not report back in time, which [decision 0075](0075-review-agents-read-the-change-themselves.md) now prevents, so the split has to happen in the plan.
 
 ## Measurements
 
-The first five Sonnet reviews described in [decision 0074](0074-the-reviewer-returns-to-opus-at-medium-effort.md) completed coverage on 4, 1, 50, 15, and 3 files. The largest of those completed assignments was 50.
+Every Sonnet review before #345 completed its coverage. The two rounds of #335 covered 4 and 1 files, the two rounds of #337 covered 50 and 15 files, and the three rounds of #342 covered 60, 3, and 1 files, as their review comments state. The largest completed review covered 60 files.
 
 These review comments were also read with `gh api repos/radenadam/portolab/pulls/<number>/reviews --paginate`. A reviewer completed coverage when the verdict reached the findings. The reviewer time is rounded as it appears in the comment.
 
@@ -23,7 +23,7 @@ These review comments were also read with `gh api repos/radenadam/portolab/pulls
 
 ## Decision
 
-Use batches of at most 50 files. The completed 50-file review provides a successful size and the later 60-file comment shows coverage at a larger size in one case. A limit of 50 leaves room for the amount of change in each file to vary. The 471-file design pass now plans ten reviewers. A change of up to 50 files still starts one.
+Use batches of at most 50 files. Reviews of 50 and 60 files completed, so 50 stays below the largest size that has worked. A limit of 50 leaves room for the amount of change in each file to vary. The 471-file design pass now plans ten reviewers. A change of up to 50 files still starts one.
 
 The plan partitions the selected paths in their existing order and chooses lenses for each shard from those files. This keeps paths from the same part of the repository close. A matrix starts one read-only job per shard. Only a shard with the product lens installs Chromium. The same partition applies when a round reviews only manual merge resolutions. The planner charges the review before splitting its files, so all shard jobs together spend one review allowance. The verifier still uses the finding-check allowance when the plan requires it.
 

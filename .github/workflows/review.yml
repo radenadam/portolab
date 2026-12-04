@@ -12,7 +12,7 @@ permissions:
   contents: read
   pull-requests: read
 
-# AGENTS.md and decisions 0037, 0043, and 0075 describe the panel. Each agent's token can only read because a diff can carry instructions for it. The verifier and the review job read the same per-shard output artifacts, because the review job cannot trust files written by the verifier.
+# AGENTS.md and decisions 0037, 0043, 0075, and 0076 describe the panel. Each agent's token can only read because a diff can carry instructions for it. The verifier and the review job read the same per-shard output artifacts, because the review job cannot trust files written by the verifier.
 jobs:
   plan:
     name: plan
