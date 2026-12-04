@@ -1,9 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-/** The most pixels between a popover and the button that opened it, which is the gap of `app/popover.module.css` and the line of its edge. */
-const largestGap = 8;
-
 /**
  * Clicks every visible button of a page that opens a popover, each from the page as it loads, and checks that the popover opens beside its button and inside the screen, that it keeps its size and place from its first frame on, and that it never scrolls sideways. A sheet, which no button anchors, only has to open. Returns how many popovers it opened, so that a test can check that the page has popovers at all.
  */
@@ -55,6 +52,13 @@ export async function expectPopoversBeside(
         const popover = document.getElementById(target);
         const opener = document.querySelectorAll("[popovertarget]")[index];
         if (popover === null || opener === undefined) return undefined;
+        const probe = document.createElement("div");
+        probe.style.cssText =
+          "position: absolute; width: var(--popover-gap, 0px)";
+        popover.append(probe);
+        // One pixel on each edge allows for the borders and fractional positions.
+        const largestGap = probe.getBoundingClientRect().width + 2;
+        probe.remove();
         const box = popover.getBoundingClientRect();
         const anchor = opener.getBoundingClientRect();
         return {
@@ -65,6 +69,7 @@ export async function expectPopoversBeside(
             Math.abs(box.top - anchor.bottom),
             Math.abs(anchor.top - box.bottom),
           ),
+          largestGap,
           inside:
             box.top >= -1 &&
             box.left >= -1 &&
@@ -78,14 +83,15 @@ export async function expectPopoversBeside(
       },
       { target, index },
     );
-    expect(shown?.open, `${what} opens`).toBe(true);
-    if (shown?.sheet === true) continue;
-    expect(shown?.gap, `${what} stands beside its button`).toBeLessThanOrEqual(
-      largestGap,
+    if (shown === undefined) throw new Error(`${what} has no target.`);
+    expect(shown.open, `${what} opens`).toBe(true);
+    if (shown.sheet) continue;
+    expect(shown.gap, `${what} stands beside its button`).toBeLessThanOrEqual(
+      shown.largestGap,
     );
-    expect(shown?.inside, `${what} stays inside the screen`).toBe(true);
-    expect(shown?.sideways, `${what} never scrolls sideways`).toBe(false);
-    expect(shown?.frames, `${what} keeps its size and place`).toBe(1);
+    expect(shown.inside, `${what} stays inside the screen`).toBe(true);
+    expect(shown.sideways, `${what} never scrolls sideways`).toBe(false);
+    expect(shown.frames, `${what} keeps its size and place`).toBe(1);
   }
   return openers.length;
 }

@@ -1,6 +1,6 @@
 # 0062. Correlation cells keep readable text across the scale
 
-- Status: Accepted
+- Status: Accepted. [Decision 0068](0068-the-review-of-19-november-2026-changes-parts-of-the-screens.md#analisis) replaces the rules for which cells the table shows and how the diagonal appears.
 - Date: 2026-11-17
 
 ## Context
@@ -18,14 +18,14 @@ perfectly together or in opposite directions.
 
 ## Decision
 
-The off-diagonal cells keep Peta's blue and purple hues and the raised surface at zero.
+The correlation cells keep Peta's blue and purple hues and the raised surface at zero.
 `correlationFill` interpolates in sRGB and limits the blue endpoint to 70% of
 its color and the purple endpoint to 60%. The rest is the raised surface.
 Cells keep the existing ink color in both themes. This replaces the
 prototype's full saturation and white text threshold for correlation cells.
 
 The legend gets its endpoints from that same function, so its colors agree
-with the values in the off-diagonal cells. The diagonal stays neutral because its self-correlations are always one. Values that round to zero use the neutral
+with the values in the cells. Values that round to zero use the neutral
 surface, through the same rounding comparison as other charts.
 
 The browser check reads the legend's endpoint colors and checks them with

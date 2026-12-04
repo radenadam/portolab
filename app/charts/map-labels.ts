@@ -8,7 +8,7 @@ import {
   hitsLabel,
   inkOf,
   labelBoxOf,
-  labelValueShift,
+  valueShiftOf,
   markRoom,
 } from "./label-box";
 import type { LabelBox, LabelledLine } from "./label-box";
@@ -244,7 +244,7 @@ function extendPointValues(
     const fullWidth = widthOf(`${label.text} ${label.value}`);
     const fullPlace = {
       ...place,
-      dx: place.dx + (fullWidth - width) * labelValueShift[place.anchor],
+      dx: place.dx + (fullWidth - width) * valueShiftOf(place.anchor),
     };
     const original = labelBoxOf(place, width, size);
     const withoutOwn = placedBoxes.filter(

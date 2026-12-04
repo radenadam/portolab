@@ -59,11 +59,11 @@ const measuredRoutes: ReadonlyMap<string, ClientRouteLimits> = new Map([
   ],
   [
     "features/measures/demonstration-analysis-page",
-    { javascript: "242.8 kB", stylesheets: "28.1 kB" },
+    { javascript: "243 kB", stylesheets: "28.1 kB" },
   ],
   [
     "features/measures/measures-page",
-    { javascript: "241.6 kB", stylesheets: "26.8 kB" },
+    { javascript: "241.8 kB", stylesheets: "26.8 kB" },
   ],
   [
     "features/market-data/stock-page",
@@ -87,7 +87,7 @@ const measuredRoutes: ReadonlyMap<string, ClientRouteLimits> = new Map([
   ],
   [
     "features/grading/student-measures-page",
-    { javascript: "243.5 kB", stylesheets: "28.6 kB" },
+    { javascript: "243.7 kB", stylesheets: "28.6 kB" },
   ],
   [
     "features/grading/student-journal-page",

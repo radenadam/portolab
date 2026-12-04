@@ -200,11 +200,9 @@ const anchorShares: Record<
 };
 
 /** The share of the width of a value by which the anchor of a label moves when the value joins its name. */
-export const labelValueShift: Record<LabelPlace["anchor"], number> = {
-  start: anchorShares.start.value,
-  middle: anchorShares.middle.value,
-  end: anchorShares.end.value,
-};
+export function valueShiftOf(anchor: LabelPlace["anchor"]): number {
+  return anchorShares[anchor].value;
+}
 
 /** The box of a label of a width at a place in a plot of a size, with the outline around its letters. */
 export function labelBoxOf(

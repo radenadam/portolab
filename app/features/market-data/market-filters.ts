@@ -2,8 +2,11 @@ import type { FieldOption } from "~/form";
 import { parseOptionalText } from "~/form-text";
 import { formatList } from "~/formatting";
 import { m } from "~/paraglide/messages.js";
-import { priceChartRangeOptions } from "./price-chart-range";
-import type { PriceChartRange } from "./price-chart-range";
+import {
+  longestChartRange,
+  marketPriceChartRanges,
+  priceChartRangeOptions,
+} from "./price-chart-range";
 import { fail, succeed } from "~/result";
 import type { Result } from "~/result";
 import { sectors } from "./company-of";
@@ -18,9 +21,8 @@ export const marketSorts = [
   "code",
 ] as const;
 export type MarketSort = (typeof marketSorts)[number];
-export type MarketRange = Exclude<PriceChartRange, "5y">;
-/** The range of the market that reaches furthest back, whose closes hold every shorter range. */
-export const longestMarketRange: MarketRange = "1y";
+export type MarketRange = (typeof marketPriceChartRanges)[number];
+export const longestMarketRange = longestChartRange(marketPriceChartRanges);
 export interface MarketFilters {
   query: string;
   sector: Sector | "all";
@@ -102,9 +104,7 @@ export function marketSortOptions(): FieldOption<MarketSort>[] {
   return marketSorts.map((value) => ({ value, label: sortLabels[value]() }));
 }
 export function marketRangeOptions(): FieldOption<MarketRange>[] {
-  return priceChartRangeOptions().flatMap(({ value, label }) =>
-    value === "5y" ? [] : [{ value, label }],
-  );
+  return priceChartRangeOptions(marketPriceChartRanges);
 }
 export function marketSectorOptions(): FieldOption<Sector | "all">[] {
   return [

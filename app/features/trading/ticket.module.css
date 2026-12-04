@@ -97,7 +97,6 @@
     color: var(--color-on-buy);
   }
   .segments [aria-current][data-side="buy"]::before,
-  [data-side="buy"] .submit,
   [data-side="buy"] .successMark {
     background: var(--color-buy);
     color: var(--color-on-buy);
@@ -106,7 +105,6 @@
     color: var(--color-on-sell);
   }
   .segments [aria-current][data-side="sell"]::before,
-  [data-side="sell"] .submit,
   [data-side="sell"] .successMark {
     background: var(--color-sell);
     color: var(--color-on-sell);
@@ -217,6 +215,14 @@
     padding: var(--space-3);
     font: inherit;
     font-weight: 600;
+  }
+  .buySubmit {
+    composes: submit;
+    composes: buy-button from global;
+  }
+  .sellSubmit {
+    composes: submit;
+    composes: sell-button from global;
   }
   .band {
     display: block;
@@ -424,20 +430,5 @@
 
   .chip:hover::before {
     z-index: -1;
-  }
-
-  /* The button that sends the order takes the deeper color of its side on hover. */
-  [data-side="buy"] .submit:hover:not(:disabled) {
-    background: var(--color-buy-hover);
-  }
-
-  [data-side="sell"] .submit:hover:not(:disabled) {
-    background: var(--color-sell-hover);
-  }
-
-  /* A blocked order and a sent order waiting for its answer use the disabled button colors from app/theme.css. */
-  [data-side] .submit:disabled {
-    background: var(--color-raised);
-    color: var(--color-muted);
   }
 }

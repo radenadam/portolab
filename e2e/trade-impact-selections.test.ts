@@ -4,6 +4,8 @@ import { locales } from "../app/paraglide/runtime.js";
 import type { Locale } from "../app/paraglide/runtime.js";
 import { tradeImpactStudent } from "./trade-impact-student.ts";
 import { impactRows } from "./trade-impact-rows.ts";
+import { isPhone } from "./frame.ts";
+import { newDevice } from "./new-device.ts";
 
 const labels: Record<Locale, { axis: string; beta: string; risk: string }> = {
   id: {
@@ -26,10 +28,20 @@ for (const locale of locales) {
         page,
         browser,
       }) => {
-        const { student, classPath } = await tradeImpactStudent(page, browser, {
-          locale,
-          kind: "diversified",
-        });
+        const { student: signedIn, classPath } = await tradeImpactStudent(
+          page,
+          browser,
+          {
+            locale,
+            kind: "diversified",
+          },
+        );
+        const student = javaScriptEnabled
+          ? signedIn
+          : await newDevice(browser, locale, {
+              javaScriptEnabled: false,
+              sessionFrom: signedIn,
+            });
         try {
           const query = new URLSearchParams({
             lots: "10",
@@ -41,6 +53,13 @@ for (const locale of locales) {
             `${classPath}/stocks/BBCA/buy?${query}`,
           );
           expect(response?.status()).toBe(200);
+          // Hydration opens the phone ticket as a modal and moves its controls.
+          const ticket = student.locator(
+            javaScriptEnabled && isPhone() ? "dialog:modal" : "dialog[open]",
+          );
+          await expect(
+            ticket.locator("form[data-ticket-ready]"),
+          ).toHaveAttribute("data-ticket-ready", String(javaScriptEnabled));
           const impact = student.locator("#ticket-impact");
           const text = labels[locale];
           const axis = impact.getByRole("navigation", { name: text.axis });
@@ -70,6 +89,7 @@ for (const locale of locales) {
           ).toHaveCount(0);
         } finally {
           await student.context().close();
+          if (student !== signedIn) await signedIn.context().close();
         }
       });
     });

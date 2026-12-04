@@ -338,6 +338,53 @@ for (const locale of locales) {
     );
   });
 
+  test(`keeps join details available when the browser has no clipboard in ${languageNames[locale]}`, async ({
+    page,
+    browser,
+  }) => {
+    const text = texts[locale];
+    const { student, classId, classPath } = await studentOfNewClass(
+      page,
+      browser,
+      {
+        locale,
+        ...widestClassNames,
+      },
+    );
+    storeClassMapHolding(classId);
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(Navigator.prototype, "clipboard");
+    });
+    await holdClientScripts(
+      page,
+      { otherDevice: student.context() },
+      async (loadClient) => {
+        const chip = page.locator("[data-join-code]:visible");
+        await expect(chip).toHaveCount(1);
+        const code = await chip.getAttribute("data-join-code");
+        if (code === null) throw new Error("The workspace has no join code.");
+        const card = await openJoinDetails(page);
+        const details = await card.locator("dl").innerText();
+        expect(details).toContain(code);
+        await loadClient();
+        // The map gains its slider once the client has hydrated the class page.
+        await expect(
+          page.getByRole("slider", { name: text.title }),
+        ).toBeVisible();
+        expect(await page.evaluate(() => "clipboard" in navigator)).toBe(false);
+        await expect(page).toHaveURL(classPath);
+        await expect(chip).toHaveAccessibleName(
+          `${text.viewChip[0]}${code}${text.viewChip[1]}`,
+        );
+        await expect(card).toBeVisible();
+        expect(await card.locator("dl").innerText()).toBe(details);
+        await expect(
+          card.getByRole("button", { name: text.copy, exact: true }),
+        ).toHaveCount(0);
+      },
+    );
+  });
+
   test(`explores the class on either risk axis, opens a student, and shares its code in ${languageNames[locale]}`, async ({
     page,
     browser,

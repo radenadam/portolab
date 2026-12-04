@@ -231,15 +231,12 @@
     text-align: end;
   }
   .weightTrack {
-    display: block;
+    display: flex;
     inline-size: var(--width-home-bar);
     block-size: var(--size-home-bar);
     background: var(--color-raised);
     border-radius: var(--radius-button);
     overflow: hidden;
-  }
-  .weightTrack {
-    display: flex;
   }
   .weightTrack > span {
     display: block;

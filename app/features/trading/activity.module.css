@@ -33,11 +33,6 @@
     flex-basis: 100%;
   }
 
-  .columns {
-    display: grid;
-    gap: var(--space-4);
-  }
-
   .orderSection {
     display: flex;
     min-inline-size: 0;

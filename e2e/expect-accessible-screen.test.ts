@@ -21,6 +21,26 @@ test("detects a priority label that covers another point", async ({ page }) => {
   expect(await mapLabelProblems(page.locator("svg"))).toEqual([]);
 });
 
+for (const [part, problem] of [
+  ['<line x1="0%" y1="26" x2="100%" y2="26" data-map-line/>', "a line"],
+  ['<path d="M0 26 L100 26" data-map-line/>', "a line"],
+  ['<text x="30" y="32" data-map-label="point">TLKM</text>', "TLKM"],
+] as const) {
+  test(`detects BBCA over ${problem} drawn as ${part.startsWith("<path") ? "a path" : "an SVG element"}`, async ({
+    page,
+  }) => {
+    await page.setContent(
+      `<svg viewBox="0 0 100 60" width="100" height="60"><text x="20" y="32" data-map-label="point">BBCA</text><g>${part}</g></svg>`,
+    );
+    const map = page.locator("svg");
+    expect(await mapLabelProblems(map)).toEqual([`BBCA covers ${problem}.`]);
+    await map.locator("g").evaluate((group) => {
+      group.setAttribute("transform", "translate(0 24)");
+    });
+    expect(await mapLabelProblems(map)).toEqual([]);
+  });
+}
+
 for (const short of [false, true]) {
   test(
     short
@@ -168,6 +188,12 @@ const scrollCases = [
       '<div tabindex="0" style="overflow-y: auto; height: 40px; width: 120px"><p style="margin: 0; text-align: right">One</p><p style="margin: 0; text-align: right">Two</p><p style="margin: 0; text-align: right">Three</p></div>',
     failure: "pixels from the edge of its scroll bar.",
   },
+  {
+    name: "rejects a scroll bar gap that is smaller than the current space token",
+    extra:
+      '<div class="scroll-box" tabindex="0" style="padding-inline: 8px"><p>One</p><p>Two</p><p>Three</p></div>',
+    failure: "holds text 8 pixels from the edge of its scroll bar.",
+  },
 ] as const;
 
 for (const { name, extra, failure } of scrollCases) {
@@ -175,10 +201,12 @@ for (const { name, extra, failure } of scrollCases) {
     await page.setViewportSize({ width: 360, height: 768 });
     await page.setContent(`<!doctype html>
       <html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scroll boxes</title><style>${layeredStart}
-        :root { --size-touch-target: 44px; }
+        :root { --size-touch-target: 44px; --space-2: 12px; }
         body { background: white; color: black; }
-        .scroll-box { overflow: auto; padding-inline: 8px; height: 40px; width: 120px; }
+        .scroll-box { overflow: auto; padding-inline: var(--space-2); height: 40px; width: 120px; }
+        .scroll-box p { margin: 0; text-align: right; }
         .filters { display: flex; gap: 8px; overflow-x: auto; width: 100px; }
+        @media (width < 500px) { .filters { --filter-strip-scrolls-sideways: yes; } }
         .filters span { flex: none; }
         .formula { display: inline-flex; overflow-x: auto; overflow-y: hidden; max-inline-size: 60px; }
       ${layeredEnd}</style></head><body><main><h1>Scroll boxes</h1>

@@ -45,21 +45,19 @@ export function ActivityView({
         />
       )}
       {cancelFailure !== undefined && <FormFailure text={cancelFailure} />}
-      <div className={styles["columns"]}>
-        <ActivityOrders
-          trades={trades}
-          prices={prices}
-          orders={orders}
-          task={task}
-          now={now}
-          classId={classId}
-          filter={filter}
-          readOnly={readOnly}
-          studentName={studentName}
-          portfolioKind={portfolioKind}
-          basePath={base}
-        />
-      </div>
+      <ActivityOrders
+        trades={trades}
+        prices={prices}
+        orders={orders}
+        task={task}
+        now={now}
+        classId={classId}
+        filter={filter}
+        readOnly={readOnly}
+        studentName={studentName}
+        portfolioKind={portfolioKind}
+        basePath={base}
+      />
     </div>
   );
 }

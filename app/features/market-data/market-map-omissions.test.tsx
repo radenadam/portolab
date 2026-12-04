@@ -10,6 +10,7 @@ import { rupiah } from "~/units/rupiah";
 import { locales } from "~/paraglide/runtime.js";
 import type { Locale } from "~/paraglide/runtime.js";
 import { languageNames } from "~/language-names";
+import { formatSignedPercent } from "~/formatting";
 import { switchLocaleForTest } from "~/switch-locale-for-test";
 import { marketContextForTest } from "./market-context-for-test.server";
 import {
@@ -17,6 +18,7 @@ import {
   renderMarketForTest,
 } from "./market-view-for-test";
 import { defaultMarketFilters } from "./market-filters";
+import { marketPriceChartRanges } from "./price-chart-range";
 import { priceSourceContext } from "./price-source-context.server";
 import { stockQuotes } from "./market-data.schema";
 import { readMarketMap } from "./read-market-map.server";
@@ -35,7 +37,7 @@ const texts: Record<Locale, { codes: string; requirement: string }> = {
 };
 
 for (const locale of locales)
-  test(`groups measured stocks whose quotes were deleted under one explanation in ${languageNames[locale]}`, async () => {
+  test(`renders the selected range of recorded changes and groups measured stocks whose quotes were deleted in ${languageNames[locale]}`, async () => {
     switchLocaleForTest(locale);
     const market = await marketContextForTest();
     const database = market.get(databaseContext);
@@ -81,12 +83,27 @@ for (const locale of locales)
       now,
     });
     const filters = { ...defaultMarketFilters, view: "map" as const };
-    const html = renderMarketForTest(props, {
-      classId,
-      map,
-      filters,
-      values: filters,
-    });
-    expect(html).toContain(`<dt>${texts[locale].codes}</dt>`);
-    expect(html.split(texts[locale].requirement)).toHaveLength(2);
+    const renderedChanges = new Set<string>();
+    for (const mapRange of marketPriceChartRanges) {
+      const selected = { ...filters, mapRange };
+      const change = map.ranges[mapRange].marketChange;
+      if (change === undefined)
+        throw new Error(`The recording needs an IHSG change for ${mapRange}.`);
+      const expected = formatSignedPercent(change).text;
+      renderedChanges.add(expected);
+      const html = renderMarketForTest(props, {
+        classId,
+        map,
+        filters: selected,
+        values: selected,
+      });
+      const indexRow = /<tr><th scope="row">IHSG<\/th>.*?<\/tr>/u.exec(
+        html,
+      )?.[0];
+      expect(indexRow).toContain(expected);
+      expect(html).toContain(`<dt>${texts[locale].codes}</dt>`);
+      if (mapRange === "1m")
+        expect(html.split(texts[locale].requirement)).toHaveLength(2);
+    }
+    expect(renderedChanges.size).toBe(marketPriceChartRanges.length);
   });

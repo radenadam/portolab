@@ -416,6 +416,16 @@ for (const locale of locales) {
         exact: true,
       });
       await startTrade.scrollIntoViewIfNeeded();
+      const resting = await tokenColor(student, `--color-${side}`);
+      await expect(startTrade).toHaveCSS("background-color", resting);
+      let hovered: string | undefined;
+      if (testInfo.project.name === "desktop") {
+        await startTrade.hover();
+        hovered = await startTrade.evaluate(
+          (link) => getComputedStyle(link).backgroundColor,
+        );
+        expect(hovered).not.toBe(resting);
+      }
       const scroll = await student.evaluate(() => window.scrollY);
       await startTrade.click();
       await expect(student).toHaveURL(
@@ -424,6 +434,14 @@ for (const locale of locales) {
       await expect(
         student.locator(`dialog a[data-side="${side}"]`),
       ).toHaveAttribute("aria-current", "true");
+      const confirm = student.locator('dialog button[type="submit"]');
+      await expect(confirm).toBeEnabled();
+      await student.mouse.move(0, 0);
+      await expect(confirm).toHaveCSS("background-color", resting);
+      if (hovered !== undefined) {
+        await confirm.hover();
+        await expect(confirm).toHaveCSS("background-color", hovered);
+      }
       if (testInfo.project.name === "phone") {
         await student.keyboard.press("Escape");
         await expect(student).toHaveURL(`${path}?range=1y`);

@@ -26,7 +26,7 @@
 - A checkbox is an element of 44 pixels that draws a box of 18 pixels in its middle, with the color of data when it is checked.
 - The app icon in the rail is 28 pixels, smaller than the 36 pixels of the references.
 - On a desktop, the name of the reader in the top bar is a pill that holds the avatar and opens the menu of the profile beside it. A lecturer sees it beside the code for joining, and a desktop narrower than 1200 pixels shows only the avatar in the pill of a lecturer, so the name of the class keeps its room. The rail has no profile at its foot, so the screen draws the reader once, and nothing else in the top bar looks like a button without being one. A phone keeps the avatar in the top bar, which opens the same menu.
-- An open `details` that holds a table shows about six rows and scrolls inside its own box, and the head of its table stays in view.
+- An open `details` that holds a table scrolls inside its own box and keeps the table head in view. The table cap comes from `app/theme.css`.
 - A box that scrolls inside a page, such as an open table of values, the lists of the cards of Analisis, the list of Beranda since the last visit, and the reasons of Kelas, composes the global class `.scroll-box` of `app/theme.css`. It keeps a gap of `--space-2` between its content and its scroll bar on each side, and it reaches as far past its content, so a box that does not scroll keeps the edges of the text around it and a row whose ground reaches past its text never makes it scroll sideways.
 - A field with an icon or a button beside its text, such as a search or the count of a ticket, draws its focus ring around its whole shape, never around the input inside it.
 - An icon button, such as a star, never draws a box. While its form waits for the answer, its icon turns muted and the pointer shows the wait. A button that sends a form waits only after it sent its own form, so a link that changes the page restyles no other control.
@@ -75,8 +75,10 @@
 
 ### Analisis
 
+- The correlation table shows each pair once in the lower triangle. It omits the diagonal because each stock's correlation with itself is one.
 - Each measure is one row. Its name keeps its "?", and one button holds its value, the value of the IHSG under it, and its scale, and opens its calculation. The text "Lihat perhitungan" no longer shows there, and only assistive technology reads it as the name of the button.
 - The reference under a value reads "IHSG" and the value, such as "IHSG 0,05%", also for Jensen's alpha.
+- When measures are unavailable, the "Data dan metode" link opens the data section in place. Its address lets the server open the same section before JavaScript loads.
 - Every list of measures, such as "Data dan metode", the calculations of a stock, and the IHSG with the risk-free rate, shows each measure as a block of the same parts in the same order: its name with its value beside it, a sentence that says what it computes, and its formula with its numbers. The blocks stand side by side where the screen has room, and the parts of the blocks of one line start at the same height. A calculation that opens in place shows the same parts, and a second measure that it needs, such as the return that CAPM requires of an alpha, as a part of its own. The formulas under a table, such as those of the stocks of a portfolio, follow a sentence that says that the columns of the table come from them, and each has its own sentence.
 
 ### The rules of earlier records
@@ -91,6 +93,7 @@ This record replaces these rules:
 - In decision 0041, the selected student in the address of Mahasiswa, the panel that selecting a student opens with what it shows and links, and a link from Kelas that selects a student outside the visible rows.
 - In decision 0054, the example purchase and live comparison on the stock page.
 - In decision 0059, the ground behind a company logo.
+- In decision 0062, which correlation cells appear and how the diagonal appears.
 
 ## Alternatives
 

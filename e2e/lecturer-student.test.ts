@@ -12,6 +12,7 @@ import { reasonMaximumLength } from "../app/features/trading/reason-maximum-leng
 import { captureScreens } from "./capture-screens.ts";
 import { isPhone } from "./frame.ts";
 import { expectAccessibleScreen } from "./expect-accessible-screen.ts";
+import { expectMapLabelsClear } from "./expect-map-labels-clear.ts";
 import { layoutProblems } from "./expect-layout.ts";
 import { newDevice } from "./new-device.ts";
 import { openFirstStudent } from "./open-first-student.ts";
@@ -265,6 +266,7 @@ for (const locale of locales) {
             `${variant.capture}-${locale}-${name}`,
             {
               studentName: name === "journal" ? undefined : variant.studentName,
+              shortLabel: name === "summary",
               endLabels: name === "analysis",
               compactChoice:
                 name === "summary"
@@ -403,6 +405,7 @@ async function correctStudentQueries(
 async function expectStudentChartName(
   page: Page,
   studentName: string,
+  shortLabel: boolean,
 ): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(studentName);
   const portfolio = page
@@ -415,16 +418,20 @@ async function expectStudentChartName(
   );
   const map = page.locator("[data-risk-map]:visible").first();
   await expect(map.locator("svg circle").first()).toBeVisible();
+  // The summary fixture has a clear place. The analysis map also has a market line and stems, so its label may be omitted.
+  if (!shortLabel) {
+    await expectMapLabelsClear(map.locator("svg:has([data-map-label])"));
+    return;
+  }
   const labels = map
     .locator('[data-map-label="point"]')
     .filter({ hasText: studentName.slice(0, 3) });
-  for (const label of await labels.all()) {
-    const shortened = await label
-      .locator(":scope > tspan")
-      .evaluate((element) => element.firstChild?.textContent?.trim() ?? "");
-    expect(shortened.endsWith("…")).toBe(true);
-    expect(portfolioName.startsWith(shortened.slice(0, -1))).toBe(true);
-  }
+  await expect(labels).toHaveCount(1);
+  const shortened = await labels
+    .locator(":scope > tspan")
+    .evaluate((element) => element.firstChild?.textContent?.trim() ?? "");
+  expect(shortened.endsWith("…")).toBe(true);
+  expect(portfolioName.startsWith(shortened.slice(0, -1))).toBe(true);
 }
 
 async function checkNativeStudentCharts(
@@ -446,7 +453,7 @@ async function checkNativeStudentCharts(
         .getByRole("navigation", { name: texts[locale].sections })
         .getByRole("link", { name: tab, exact: true })
         .click();
-      await expectStudentChartName(plain, studentName);
+      await expectStudentChartName(plain, studentName, !endLabels);
       if (tab === texts[locale].summary)
         await expectCompactChoice(
           plain
@@ -466,10 +473,12 @@ async function captureStudentScreen(
   name: string,
   {
     studentName,
+    shortLabel = false,
     endLabels = false,
     compactChoice,
   }: {
     studentName?: string | undefined;
+    shortLabel?: boolean;
     endLabels?: boolean;
     compactChoice?: Locator | undefined;
   } = {},
@@ -480,7 +489,7 @@ async function captureStudentScreen(
     fromTop: true,
     check: async () => {
       if (studentName !== undefined)
-        await expectStudentChartName(page, studentName);
+        await expectStudentChartName(page, studentName, shortLabel);
       if (compactChoice !== undefined) await expectCompactChoice(compactChoice);
       expect(await layoutProblems(page)).toEqual([]);
       await expectEndLabelsInsidePlot(page, endLabels);

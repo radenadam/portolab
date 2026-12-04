@@ -8,12 +8,11 @@ import { formatNumber } from "~/formatting";
 import { m } from "~/paraglide/messages.js";
 import { monthsPerYear } from "~/time-units";
 
-const priceChartRanges = ["1m", "3m", "1y", "5y"] as const;
+export const marketPriceChartRanges = ["1m", "3m", "1y"] as const;
+export const priceChartRanges = [...marketPriceChartRanges, "5y"] as const;
 export type PriceChartRange = (typeof priceChartRanges)[number];
 /** The range of a chart that a page shows until the reader chooses another. */
 const defaultPriceChartRange: PriceChartRange = "1y";
-/** The range of a chart that reaches furthest back, whose closes hold every shorter range. */
-export const longestPriceChartRange: PriceChartRange = "5y";
 export const priceChartMonths: Readonly<Record<PriceChartRange, number>> = {
   "1m": 1,
   "3m": 3,
@@ -21,8 +20,23 @@ export const priceChartMonths: Readonly<Record<PriceChartRange, number>> = {
   "5y": 5 * monthsPerYear,
 };
 
-export function priceChartRangeOptions(): FieldOption<PriceChartRange>[] {
-  return priceChartRanges.map((value) => ({
+/** The closes for this range include those for every shorter range. */
+export function longestChartRange<Range extends PriceChartRange>(
+  ranges: readonly [Range, ...Range[]],
+): Range {
+  let longest = ranges[0];
+  for (const range of ranges) {
+    if (priceChartMonths[range] > priceChartMonths[longest]) longest = range;
+  }
+  return longest;
+}
+
+export const longestPriceChartRange = longestChartRange(priceChartRanges);
+
+export function priceChartRangeOptions<Range extends PriceChartRange>(
+  ranges: readonly Range[],
+): FieldOption<Range>[] {
+  return ranges.map((value) => ({
     value,
     label:
       priceChartMonths[value] < monthsPerYear

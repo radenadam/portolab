@@ -85,7 +85,7 @@ const texts: Record<
     longBadge: "Simulasi · harga tertunda ±10 mnt",
     cardTitle: "Simulasi dan harga tertunda",
     simulation:
-      "Uang di Portolab bukan uang sungguhan, jadi semua hasilnya adalah simulasi. Harga saham diambil dari Yahoo Finance dan tertinggal sekitar 10 menit dari harga di BEI.",
+      "Uang di Portolab bukan uang sungguhan, jadi semua hasilnya adalah simulasi. Harga saham dan level IHSG diambil dari Yahoo Finance dan tertinggal sekitar 10 menit dari BEI.",
     latestPrice: "Harga terakhir diperbarui 30 Okt 2026, 16.14 WIB.",
     missedPrices: [
       "Portolab tidak dapat memperbarui harga UNVR pada ",
@@ -118,7 +118,7 @@ const texts: Record<
     longBadge: "Simulation · prices delayed ±10 min",
     cardTitle: "Simulation and delayed prices",
     simulation:
-      "The money in Portolab is not real, so every result is a simulation. Stock prices come from Yahoo Finance and lag about 10 minutes behind the prices on IDX.",
+      "The money in Portolab is not real, so every result is a simulation. Stock prices and the IHSG level come from Yahoo Finance and lag about 10 minutes behind IDX.",
     latestPrice: "Prices were last updated at Oct 30, 2026, 4:14 PM WIB.",
     missedPrices: [
       "Portolab could not update the price of UNVR at ",

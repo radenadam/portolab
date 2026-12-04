@@ -48,8 +48,6 @@
     --color-warning-soft: light-dark(#fbf0d9, rgba(233, 180, 76, 0.14));
     /* The button is ink, Beli is the green of gains, Jual is the red of losses, and each carries the text of a button, so these follow the colors of their role in each theme. */
     --color-button: var(--color-ink);
-    --color-buy-hover: color-mix(in oklab, var(--color-buy), black 14%);
-    --color-sell-hover: color-mix(in oklab, var(--color-sell), black 14%);
     --color-buy: var(--color-gain);
     --color-on-buy: var(--color-on-button);
     --color-sell: var(--color-loss);
@@ -418,7 +416,7 @@
     outline: none;
   }
 
-  /* The primary button of a screen, such as the button that sends a form or "Buka portofolio" in the panel of a student, takes the ink of buttons, as the references of decision 0028 draw it. A CSS module composes it from global, so every primary button shares this one style. */
+  /* The primary button of a screen takes the ink of buttons, as the references of decision 0028 draw it. A CSS module composes it from global, so every primary button shares this one style. */
   .primary-button {
     display: inline-flex;
     align-items: center;
@@ -432,6 +430,23 @@
     font: inherit;
     font-weight: 600;
     text-decoration: none;
+  }
+
+  .buy-button {
+    --trade-fill: var(--color-buy);
+  }
+
+  .sell-button {
+    --trade-fill: var(--color-sell);
+  }
+
+  :is(.buy-button, .sell-button):not(:disabled) {
+    background: var(--trade-fill);
+    color: var(--color-on-button);
+  }
+
+  :is(.buy-button, .sell-button):hover:not(:disabled) {
+    background: color-mix(in oklab, var(--trade-fill), black 14%);
   }
 
   /* The label of a part that opens, such as a table of returns, has the color of a link and the height of a touch target, and it keeps the marker that shows whether the part is open. Padding reaches that height, because a line as high as the target would set the lines of a label that wraps a whole target apart. */
@@ -523,7 +538,7 @@
     overflow: auto;
   }
 
-  /* An open table of values, such as the closes of a year, shows about five rows and scrolls inside its own box, so it never pushes the rest of the screen away. Its head stays in view while its rows scroll. */
+  /* The cap leaves room for the sticky head and several values without pushing the rest of the screen away. */
   details:has(> table)::details-content {
     max-block-size: calc(6 * var(--size-touch-target));
   }

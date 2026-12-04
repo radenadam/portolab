@@ -40,7 +40,7 @@
   "market_data_simulation_badge_label": "Simulasi · harga tertunda ±{delay}",
   "market_data_short_simulation_badge_label": "Simulasi · ±{delay}",
   "market_data_simulation_title": "Simulasi dan harga tertunda",
-  "market_data_simulation_body": "Uang di Portolab bukan uang sungguhan, jadi semua hasilnya adalah simulasi. Harga saham diambil dari {source} dan tertinggal sekitar {delay} dari harga di BEI.",
+  "market_data_simulation_body": "Uang di Portolab bukan uang sungguhan, jadi semua hasilnya adalah simulasi. Harga saham dan level {index} diambil dari {source} dan tertinggal sekitar {delay} dari BEI.",
   "market_data_latest_price_notice": "Harga terakhir diperbarui {time} WIB.",
   "market_data_attempting_now_notice": "Portolab sedang mencoba lagi sekarang.",
   "trading_one_lot_part": "{count} lot",

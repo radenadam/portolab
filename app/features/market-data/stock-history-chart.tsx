@@ -12,7 +12,7 @@ import {
 import { m } from "~/paraglide/messages.js";
 import { splitAdjustedRupiah } from "~/units/split-adjusted-rupiah";
 import type { StockHistory } from "./price-source.server";
-import { priceChartRangeOptions } from "./price-chart-range";
+import { priceChartRangeOptions, priceChartRanges } from "./price-chart-range";
 import type { PriceChartRange } from "./price-chart-range";
 import styles from "./stock-history-chart.module.css";
 import { pathWithQuery } from "~/path-with-query";
@@ -56,15 +56,17 @@ export function StockHistoryChart({
           className={styles["ranges"]}
           aria-label={m.market_data_chart_range_label()}
         >
-          {priceChartRangeOptions().map(({ value: choice, label }) => (
-            <ViewLink
-              key={choice}
-              to={`${pathWithQuery(path, { range: choice, returnTo })}#price-chart-title`}
-              aria-current={choice === range ? "true" : undefined}
-            >
-              {label}
-            </ViewLink>
-          ))}
+          {priceChartRangeOptions(priceChartRanges).map(
+            ({ value: choice, label }) => (
+              <ViewLink
+                key={choice}
+                to={`${pathWithQuery(path, { range: choice, returnTo })}#price-chart-title`}
+                aria-current={choice === range ? "true" : undefined}
+              >
+                {label}
+              </ViewLink>
+            ),
+          )}
         </nav>
       </div>
       {first === undefined || latest === undefined ? (

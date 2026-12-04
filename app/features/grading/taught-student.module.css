@@ -42,7 +42,7 @@
     color: var(--color-muted);
     font-size: var(--text-small);
   }
-  /* The NIM or username is an identifier, which DM Mono sets, as in the panel of Mahasiswa, while the latest order beside it is text. */
+  /* The NIM or username uses the font of identifiers. */
   .identity p [data-text-value] {
     font-family: var(--font-code);
   }

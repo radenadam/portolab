@@ -40,7 +40,7 @@
   "market_data_simulation_badge_label": "Simulation · prices delayed ±{delay}",
   "market_data_short_simulation_badge_label": "Simulation · ±{delay}",
   "market_data_simulation_title": "Simulation and delayed prices",
-  "market_data_simulation_body": "The money in Portolab is not real, so every result is a simulation. Stock prices come from {source} and lag about {delay} behind the prices on IDX.",
+  "market_data_simulation_body": "The money in Portolab is not real, so every result is a simulation. Stock prices and the {index} level come from {source} and lag about {delay} behind IDX.",
   "market_data_latest_price_notice": "Prices were last updated at {time} WIB.",
   "market_data_attempting_now_notice": "Portolab is trying again now.",
   "trading_one_lot_part": "{count} lot",

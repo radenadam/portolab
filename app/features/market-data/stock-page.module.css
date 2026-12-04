@@ -145,13 +145,11 @@
   }
 
   .buy {
-    background: var(--color-buy);
-    color: var(--color-on-buy);
+    composes: buy-button from global;
   }
 
   .sell {
-    background: var(--color-sell);
-    color: var(--color-on-sell);
+    composes: sell-button from global;
   }
 
   @media (width >= 60rem) {
@@ -189,14 +187,5 @@
 
   .statisticsHeader > .muted {
     font-size: var(--text-caption);
-  }
-
-  /* Beli and Jual take a deeper green and a deeper red on hover. */
-  .buy:hover {
-    background: var(--color-buy-hover);
-  }
-
-  .sell:hover {
-    background: var(--color-sell-hover);
   }
 }

@@ -27,14 +27,14 @@ The ceilings below replace the shared and route ceilings of [decision 0065](0065
 | Demonstration frame         |                       206.9 |                 22.8 |
 | Demonstration summary       |                       235.8 |                 28.7 |
 | Demonstration Activity      |                       221.1 |                 25.2 |
-| Demonstration analysis      |                       242.8 |                 28.1 |
-| Student analysis            |                       241.6 |                 26.8 |
+| Demonstration analysis      |                         243 |                 28.1 |
+| Student analysis            |                       241.8 |                 26.8 |
 | Stock                       |                       230.7 |                 26.6 |
 | Ticket                      |                         247 |                 30.7 |
 | Class ranking               |                       214.3 |                 23.7 |
 | Workbook download           |                       205.9 |                 21.5 |
 | Lecturer's student summary  |                       236.8 |                 29.2 |
-| Lecturer's student analysis |                       243.5 |                 28.6 |
+| Lecturer's student analysis |                       243.7 |                 28.6 |
 | Lecturer's student journal  |                       221.7 |                 25.6 |
 | Student password reset      |                       206.5 |                 21.5 |
 
@@ -69,6 +69,8 @@ The comparison builds main at `91c0bb5` and the merged design pass on the same m
 | Lecturer's student journal  |          213.36 |            221.52 |    21.54 |      25.53 |
 | Student password reset      |          199.05 |            206.37 |    18.00 |      21.36 |
 | All client assets           |          329.22 |            335.94 |    46.73 |      52.20 |
+
+The review fixes give the Data and method link an address that opens its section before JavaScript loads, and keep that interaction within the screen once the client runs. With those fixes, the gzip check measured 242.82 kB for demonstration analysis, 241.66 kB for student analysis, and 243.50 kB for the lecturer's student analysis. The three JavaScript ceilings include the same margin for variation.
 
 ## Alternatives
 

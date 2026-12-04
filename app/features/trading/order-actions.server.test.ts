@@ -135,7 +135,7 @@ test("places the side of the ticket address even when the body names another sid
   ]);
 });
 
-test("keeps the activity view and status filter after cancelling its order", async () => {
+test("keeps the activity status filter after cancelling its order", async () => {
   const { database, owner, request } = await studentRequestForTest();
   const context = contextForTest(database);
   placeFromForm(context, request(purchase, duringSessionForTest));

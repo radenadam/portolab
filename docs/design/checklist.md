@@ -25,12 +25,12 @@ Every screen passes every class below in both roles, both languages, both themes
 
 ## Popovers, sheets, and scroll
 
-| Class       | Rule                                                                                                                                                          | Check                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Popover     | A popover opens beside its control at its final size, with the padding and the maximum width of the shared part.                                              | program: `e2e/popovers.test.ts`                            |
-| List length | A dropdown or a long list in a small space shows about 3 to 5 rows and scrolls.                                                                               | person                                                     |
-| Scroll bars | A scroll bar appears only when content does not fit, and it never covers or touches content.                                                                  | program: scroll boxes in `e2e/expect-accessible-screen.ts` |
-| Sideways    | Text never needs a sideways scroll. Only a marked table, a formula, or a chip strip below 40 rem may scroll sideways. A strip shows when more choices follow. | program: `e2e/expect-accessible-screen.ts`                 |
+| Class       | Rule                                                                                                                                                                                                                                                       | Check                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Popover     | A popover opens beside its control at its final size, with the padding and the maximum width of the shared part.                                                                                                                                           | program: `e2e/popovers.test.ts`                            |
+| List length | A dropdown or a long list in a small space shows about 3 to 5 rows and scrolls. A table in an open section uses the cap and sticky head of [decision 0068](../decisions/0068-the-review-of-19-november-2026-changes-parts-of-the-screens.md#shared-parts). | person                                                     |
+| Scroll bars | A scroll bar appears only when content does not fit, and it never covers or touches content.                                                                                                                                                               | program: scroll boxes in `e2e/expect-accessible-screen.ts` |
+| Sideways    | Text never needs a sideways scroll. Only a marked table, a formula, or a chip strip at the narrow widths set by `app/filter-strip.module.css` may scroll sideways. A strip shows when more choices follow.                                                 | program: `e2e/expect-accessible-screen.ts`                 |
 
 ## Text and numbers
 

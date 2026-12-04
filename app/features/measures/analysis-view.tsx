@@ -19,7 +19,8 @@ import { formatPercent } from "~/formatting";
 import { m } from "~/paraglide/messages.js";
 import { Popover } from "~/popover";
 import type { Result } from "~/result";
-import { analysisDataId } from "./analysis-calculation";
+import { analysisDataId } from "./analysis-data-return";
+import { AnalysisDataLink } from "./analysis-data-link";
 import { DiversificationCalculation } from "./diversification-calculation";
 import { AnalysisMapPanel } from "./analysis-map-panel";
 import { readAnalysisAxisChoice } from "./parse-analysis-axis";
@@ -153,9 +154,7 @@ export function AnalysisView({
                 {m.measures_analysis_market_link()}
               </Link>
             )}
-            <a href={`#${analysisDataId}`} className={styles["link"]}>
-              {m.measures_analysis_data_label()}
-            </a>
+            <AnalysisDataLink />
           </section>
         )}
       </div>

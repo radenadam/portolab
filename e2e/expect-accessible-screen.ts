@@ -9,8 +9,6 @@ import { waitForPageStyles } from "./wait-for-page-styles.ts";
 
 // The section "Interface behavior" of AGENTS.md sets this as the smallest touch target, and axe does not check it.
 const smallestTargetHeight = 44;
-// The gap that the global class .scroll-box of app/theme.css keeps between the content of a box that scrolls and its scroll bar.
-const scrollBarGap = 8;
 
 const themeCases = [
   { theme: "light", colorScheme: "dark" },
@@ -186,7 +184,12 @@ async function focusShapeProblems(page: Page): Promise<string[]> {
 
 /** The section "Interface behavior" of AGENTS.md asks a box that scrolls to keep its scroll bar off its content, and nothing to scroll sideways where its content can fit or wrap, which axe does not check. This lists every visible box that scrolls sideways without the mark `data-scrolls-sideways` of a part that is meant to, apart from a formula or a phone's filter strip with a visible scrollbar, and every box that scrolls up and down whose text comes nearer to the edge of its scroll bar than the gap of a scroll box. */
 async function scrollProblems(page: Page): Promise<string[]> {
-  return page.locator("body").evaluate((body, gap) => {
+  return page.locator("body").evaluate((body) => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position: absolute; width: var(--space-2)";
+    body.append(probe);
+    const gap = probe.getBoundingClientRect().width;
+    probe.remove();
     // Playwright sends this function to the browser as its source, so it holds the helpers that it calls.
     const scrollsBy = (overflow: string, by: number): number =>
       (overflow === "auto" || overflow === "scroll") && by > 1 ? by : 0;
@@ -224,12 +227,13 @@ async function scrollProblems(page: Page): Promise<string[]> {
         0,
         element.outerHTML.indexOf(">") + 1,
       );
-      const phoneStrip =
+      const scrollingStrip =
         element.matches("[data-filter-strip]") &&
-        matchMedia("(width < 40rem)").matches;
-      if (sideways > 0 && phoneStrip && style.scrollbarWidth === "none")
+        style.getPropertyValue("--filter-strip-scrolls-sideways").trim() ===
+          "yes";
+      if (sideways > 0 && scrollingStrip && style.scrollbarWidth === "none")
         problems.push(`${openingTag} hides its filter scrollbar.`);
-      if (sideways > 0 && !phoneStrip && !mayScrollSideways(element))
+      if (sideways > 0 && !scrollingStrip && !mayScrollSideways(element))
         problems.push(
           `${openingTag} scrolls sideways by ${String(sideways)} pixels.`,
         );
@@ -240,5 +244,5 @@ async function scrollProblems(page: Page): Promise<string[]> {
         );
     }
     return problems;
-  }, scrollBarGap);
+  });
 }

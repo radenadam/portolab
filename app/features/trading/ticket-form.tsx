@@ -33,6 +33,7 @@ import type { Rupiah } from "~/units/rupiah";
 import type { AnalysisAxis } from "~/features/measures/analysis-axes";
 import type { ClassId } from "~/features/classes/classes.schema";
 import { stockPath } from "~/features/market-data/stock-path";
+import { ticketBlock } from "./ticket-block";
 
 export function TicketForm({
   code,
@@ -98,9 +99,16 @@ function TicketFields(
   const { formRef, ...draft } = useTicketDraft(props);
   const { values, side, action, amounts, count, ticket } = draft;
   const { quote } = ticket;
-  const block = ticketBlock(draft, props.portfolioKind);
+  const block = ticketBlock(ticket, {
+    side,
+    priceKind: values.priceKind,
+    count,
+  });
   const failure = ticketFailures(draft, props.rejection);
-  const notice = block ?? failure.general;
+  const notice =
+    block === undefined
+      ? failure.general
+      : orderFailureText(block, props.portfolioKind);
   return (
     <Form
       ref={formRef}
@@ -214,9 +222,9 @@ function TicketFields(
           {values.reasonFailure}
         </p>
       </section>
-      <footer className={styles["confirm"]} data-side={side}>
+      <footer className={styles["confirm"]}>
         <SubmitButton
-          className={styles["submit"]}
+          className={styles[`${side}Submit`]}
           disabled={block !== undefined}
           label={
             block === undefined && amounts !== undefined && count !== undefined
@@ -231,24 +239,6 @@ function TicketFields(
       </footer>
     </Form>
   );
-}
-
-function ticketBlock(
-  draft: TicketDraft,
-  portfolioKind: PortfolioKind,
-): string | undefined {
-  const { side, ticket, values } = draft;
-  const buyable = ticket.buyable;
-  if (side === "buy" && buyable?.ok === false)
-    return orderFailureText(buyable.failure, portfolioKind);
-  if (side === "sell" && ticket.saleBlock !== undefined)
-    return orderFailureText(
-      { ...ticket.saleBlock, lots: draft.count ?? ticket.saleBlock.lots },
-      portfolioKind,
-    );
-  if (values.priceKind === "limit" && ticket.range?.ok === false)
-    return orderFailureText(ticket.range.failure, portfolioKind);
-  return undefined;
 }
 
 function ticketFailures(

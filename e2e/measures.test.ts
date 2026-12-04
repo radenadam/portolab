@@ -27,6 +27,7 @@ import { itmgPortfolio } from "./itmg-portfolio.ts";
 import { storeTestPurchases } from "./store-test-purchases.ts";
 import { storeTestJoiningTime } from "./store-test-joining-time.ts";
 import { expectStockRangeReturn } from "./expect-stock-range-return.ts";
+import { newDevice } from "./new-device.ts";
 
 // Python Decimal computes the market comparisons from the recorded IHSG mean and variance in measure-stock.test.ts: standard deviation 0.04526752234036668, Sharpe -0.09576017242608941, and Treynor -0.004334825744615368. bbca-portfolio-measures.ts records the independent portfolio expectations.
 const analysisText: Record<
@@ -519,6 +520,46 @@ for (const locale of locales) {
       await correctAnalysisAxis(field, classPath, locale);
     }
     await student.context().close();
+  });
+
+  test(`opens data and method from a portfolio without measures in ${language}`, async ({
+    page,
+    browser,
+  }) => {
+    const { student, classPath } = await studentWithPortfolio(page, browser, {
+      locale,
+    });
+    const plain = await newDevice(browser, locale, {
+      javaScriptEnabled: false,
+      sessionFrom: student,
+    });
+    const address = `${classPath}/analysis?axis=risk`;
+    try {
+      for (const device of [student, plain]) {
+        await device.goto(address);
+        const data = device.locator("#analysis-data");
+        await expect(data).toBeHidden();
+        if (device === student) await device.waitForLoadState("networkidle");
+        await device
+          .getByRole("link", { name: text.data, exact: true })
+          .click();
+        await expect(data).toBeVisible();
+        await expect(data).toContainText(text.method);
+        if (device === student) {
+          await expect(device).toHaveURL(address);
+          await expect(
+            device.locator("details:has(> #analysis-data) > summary"),
+          ).toBeFocused();
+        } else {
+          await expect(device).toHaveURL(
+            `${address}&data=stocks#analysis-data`,
+          );
+        }
+      }
+    } finally {
+      await plain.context().close();
+      await student.context().close();
+    }
   });
 
   test(`keeps the method and return tables behind calculations in ${language}`, async ({

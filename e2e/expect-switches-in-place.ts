@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
-import type { Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expectNoDataRequests } from "./expect-no-data-requests.ts";
 
 /** An option of a switch of a view: a group of links in the main part of a page, of which one carries `aria-current` as the chosen option. */
 interface SwitchOption {
@@ -117,20 +118,18 @@ export async function expectSwitchesInPlace(
     const samePath =
       new URL((await target.getAttribute("href")) ?? "", page.url())
         .pathname === new URL(page.url()).pathname;
-    const dataRequests: string[] = [];
-    const recordData = (request: Request): void => {
-      // The pointer that rests on a tab prefetches the data of its page, which the server answers without data, so only the request of the click counts.
-      if (
-        request.url().includes(".data") &&
-        request.headers()["sec-purpose"] === undefined
-      )
-        dataRequests.push(request.url());
+    const choose = async (): Promise<void> => {
+      await target.click();
+      await expect.poll(() => page.evaluate(isChosen, option), what).toBe(true);
+      await page.waitForLoadState("networkidle");
     };
-    page.on("request", recordData);
-    await target.click();
-    await expect.poll(() => page.evaluate(isChosen, option), what).toBe(true);
-    await page.waitForLoadState("networkidle");
-    page.off("request", recordData);
+    if (samePath) {
+      // Pointing at a tab may prefetch its data, which the server answers without running loaders.
+      await expectNoDataRequests(page, choose, {
+        ignorePrefetches: true,
+        description: `${what} asks the server for nothing`,
+      });
+    } else await choose();
     const after = await page.evaluate(() => ({
       kept:
         (window as unknown as { switchMarker?: boolean }).switchMarker === true,
@@ -142,8 +141,6 @@ export async function expectSwitchesInPlace(
       Math.abs(after.scroll - Math.min(before, after.most)),
       `${what} keeps the scroll position ${String(before)}, but it moves to ${String(after.scroll)} of at most ${String(after.most)}`,
     ).toBeLessThanOrEqual(1);
-    if (samePath)
-      expect(dataRequests, `${what} asks the server for nothing`).toEqual([]);
   }
   return options.length;
 }

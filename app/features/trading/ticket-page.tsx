@@ -34,6 +34,8 @@ import type { OrderId } from "./trading.schema";
 import type { Route } from "./+types/ticket-page";
 import styles from "./ticket.module.css";
 import { ticketContextSearch } from "./ticket-context-search";
+import { ticketBlock } from "./ticket-block";
+import { orderFailureStatus } from "./order-failure-status";
 
 function ticketAddress(params: { code: string; side: string }) {
   const code = parseStockCode(params.code, "code", trackedStockCodes);
@@ -113,18 +115,28 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
       search: ticketContextSearch(url.searchParams),
     },
     {
-      status: ticketStatus(ticket, { invalid: parsed?.ok === false }),
+      status: ticketStatus(ticket, {
+        side,
+        priceKind: fields.priceKind,
+        invalid: parsed?.ok === false,
+        hasOrder: order !== undefined,
+      }),
     },
   );
 }
 
 function ticketStatus(
   ticket: ReturnType<typeof readTicket>,
-  { invalid }: { invalid: boolean },
+  selection: Parameters<typeof ticketBlock>[1] & {
+    invalid: boolean;
+    hasOrder: boolean;
+  },
 ): number {
+  if (selection.hasOrder) return 200;
   if (!ticket.day.ok || ticket.quote === undefined) return 503;
-  // The Limit view can render while the previous session's final close is still missing.
-  return invalid ? 400 : 200;
+  const block = ticketBlock(ticket, selection);
+  if (block !== undefined) return orderFailureStatus(block);
+  return selection.invalid ? 400 : 200;
 }
 
 export function meta({ loaderData }: Route.MetaArgs): Route.MetaDescriptors {

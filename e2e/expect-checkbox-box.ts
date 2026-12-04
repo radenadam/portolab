@@ -40,7 +40,10 @@ export async function expectCheckboxBox(checkbox: Locator): Promise<void> {
     });
   const wasChecked = await checkbox.isChecked();
   await checkbox.uncheck();
-  expect(await drawing()).toEqual({
+  expect(
+    await drawing(),
+    "The unchecked control and its box match their tokens",
+  ).toEqual({
     width: lengths.target,
     height: lengths.target,
     boxWidth: lengths.box,
@@ -50,6 +53,11 @@ export async function expectCheckboxBox(checkbox: Locator): Promise<void> {
   await checkbox.check();
   await page.mouse.move(0, 0);
   const checkedFill = await tokenColor(page, "--color-data");
-  await expect.poll(async () => (await drawing()).fill).toBe(checkedFill);
+  await expect
+    .poll(
+      async () => (await drawing()).fill,
+      "The checked box uses the data color",
+    )
+    .toBe(checkedFill);
   if (!wasChecked) await checkbox.uncheck();
 }
