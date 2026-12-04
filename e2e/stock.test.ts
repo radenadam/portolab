@@ -501,14 +501,17 @@ for (const locale of locales) {
       });
       await expect(page.getByText(text.quote, { exact: true })).toBeVisible();
       await expect(page.getByRole("slider")).toHaveCount(0);
-      await expect(page.locator("main svg path").first()).toBeVisible();
-      await page
+      const chart = page.getByRole("region", { name: text.chart });
+      const drawing = chart.locator("svg").first();
+      await expect(drawing).toBeVisible();
+      await chart
         .getByRole("navigation", { name: text.range })
         .getByRole("link")
         .first()
         .click();
       // The fragment of the range brings the reader back to the chart before JavaScript loads.
       await expect(page).toHaveURL(/range=1m#price-chart-title$/);
+      await expect(drawing).toBeVisible();
       await page
         .getByRole("button", { name: text.dayHelp, exact: true })
         .click();

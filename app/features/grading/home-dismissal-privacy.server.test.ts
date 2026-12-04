@@ -11,6 +11,7 @@ import { fixturePriceSource } from "~/features/market-data/fixture-price-source.
 import { priceSourceContext } from "~/features/market-data/price-source-context.server";
 import { classOfStudentsForTest } from "./class-of-students-for-test.server";
 import { loader } from "./student-portfolio-page";
+import { requestMomentContext } from "~/request-moment-context.server";
 
 test("keeps the student's home dismissal state out of the lecturer's portfolio response", async () => {
   const { database, taughtClass } = await classOfStudentsForTest();
@@ -22,6 +23,7 @@ test("keeps the student's home dismissal state out of the lecturer's portfolio r
   dismissHomeSince(database, student.membershipId, now);
   expect(readHomeDismissedAt(database, student.membershipId)).toEqual(now);
   const context = readerContextForTest(database, { userId: lecturer.id, now });
+  context.set(requestMomentContext, now);
   context.set(priceSourceContext, fixturePriceSource);
   const url = new URL(
     `http://localhost/classes/${String(taughtClass.id)}/students/${String(student.id)}`,

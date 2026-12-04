@@ -9,6 +9,7 @@ export default {
     "scripts/{check-decision-numbers,check-dev-server,check-job-results,check-messages,check-migrations,check-punctuation,check-style-layers,check-workflows,client-size,measure-agent-run,plan-deployment-test,plan-review,post-review,print-dependabot-subject,print-schema,read-agent-tools,run-deployment-guide,save-findings,write-review-files}.ts!",
     "project.inlang/paraglide.config.ts",
     "e2e/sample-class-command-for-test.ts",
+    "e2e/serve-test-site.ts",
     // The check configurations load this boundary, but production mode omits them.
     "scripts/read-check-settings.ts!",
   ],

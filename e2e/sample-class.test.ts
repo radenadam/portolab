@@ -126,7 +126,12 @@ const test = base.extend<{ sample: SampleSite }>({
             companyLogoForTest(code === "TLKM" ? "wide" : "square"),
           );
       }
-      stop = await startTestServer({ databasePath, port, companyLogosPath });
+      stop = await startTestServer({
+        databasePath,
+        port,
+        companyLogosPath,
+        fixture: "sample",
+      });
       await use({ url: `http://localhost:${String(port)}`, output });
     } finally {
       await stop?.();

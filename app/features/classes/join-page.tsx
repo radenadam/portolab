@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, redirect } from "react-router";
 import { databaseContext } from "~/database/database.server";
@@ -40,7 +41,7 @@ export function loader({
 }
 
 export async function action({ context, request, url }: Route.ActionArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const user = findUser(context, url);
   const form = await request.formData();
   const found = findClassWithCode(context, form.get("code"), now);

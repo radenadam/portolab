@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { pageTitle } from "~/page-title";
 import { m } from "~/paraglide/messages.js";
@@ -10,7 +11,10 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export function loader(args: Route.LoaderArgs) {
-  return readAnalysisPage({ ...args, now: new Date() }, "membership");
+  return readAnalysisPage(
+    { ...args, now: args.context.get(requestMomentContext) },
+    "membership",
+  );
 }
 
 export default function MeasuresPage({

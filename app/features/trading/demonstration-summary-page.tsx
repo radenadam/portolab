@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { HomePortfolio } from "./home-portfolio";
 import { readHomePortfolio } from "./read-home-portfolio.server";
@@ -5,7 +6,7 @@ import { findTradingPlace } from "./find-trading-place.server";
 import type { Route } from "./+types/demonstration-summary-page";
 
 export function loader({ context, request, params, url }: Route.LoaderArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const place = findTradingPlace(context, url, {
     classId: params.classId,
     kind: "demonstration",

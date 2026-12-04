@@ -1,3 +1,4 @@
+import { browserMoment } from "./browser-moment.ts";
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
@@ -473,7 +474,7 @@ for (const locale of locales) {
     await expect(page.getByLabel(text.nameLabel)).toHaveValue(className);
     await expectAccessibleScreen(page);
 
-    const today = wibDateOf(new Date());
+    const today = wibDateOf(browserMoment);
     await page.getByLabel(text.firstSessionLabel).fill(today);
 
     // The lecturer types the most cash that Portolab accepts, so the screens below show their widest amount.
@@ -931,7 +932,7 @@ for (const locale of locales) {
     await expect(page.getByText(text.noFirstSession)).toBeVisible();
     await expectAccessibleScreen(page);
 
-    const today = wibDateOf(new Date());
+    const today = wibDateOf(browserMoment);
     const earliest = addDays(today, -firstSessionReachDays);
     const latest = addDays(today, firstSessionReachDays);
     const longDate = { dateStyle: "long" } as const;

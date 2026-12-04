@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { StudentHome } from "~/features/trading/student-home";
 import { firstNameOf } from "~/features/accounts/first-name-of";
 import { onboardingTitle } from "~/features/trading/onboarding-title";
@@ -52,7 +53,7 @@ export function loader({ context, params, url, request }: Route.LoaderArgs):
       home: ReturnType<typeof readHomePortfolio>;
       firstName: string;
     } {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const user = requireUser(context, url);
   const classId = parseRecordId<ClassId>(params.classId, "classId");
   const database = context.get(databaseContext);
@@ -111,7 +112,7 @@ export async function action({
   request,
   url,
 }: Route.ActionArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const user = requireUser(context, url);
   const classId = parseRecordId<ClassId>(params.classId, "classId");
   if (!classId.ok || user.role !== "student") throw data(null, { status: 404 });

@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { readLessonTask } from "~/features/learning/read-lesson-task.server";
 import { LessonTaskBanner } from "~/features/learning/lesson-task-banner";
 import { activityPath } from "./activity-path";
@@ -43,7 +44,7 @@ function ticketAddress(params: { code: string; side: string }) {
 }
 
 export function loader({ context, request, params, url }: Route.LoaderArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const { code, side } = ticketAddress(params);
   const { place, portfolio, source } = readTradingPortfolio(context, {
     request,
@@ -147,7 +148,7 @@ export async function action({
 }: Route.ActionArgs): Promise<
   Response | ReturnType<typeof data<OrdersAnswer>>
 > {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const place = findTradingPlace(context, url, { classId: params.classId });
   const { code, side } = ticketAddress(params);
   const form = await request.formData();

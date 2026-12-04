@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data } from "react-router";
 import { databaseContext } from "~/database/database.server";
@@ -16,9 +17,9 @@ import { TaughtStudentPage, taughtStudentMeta } from "./taught-student-page";
 export const meta = taughtStudentMeta("measures");
 
 export function loader({ context, request, params, url }: Route.LoaderArgs) {
-  const now = new Date();
-  const taught = readTaughtPortfolio(context, { request, url, params, now });
   const axisValue = url.searchParams.get("axis");
+  const now = context.get(requestMomentContext);
+  const taught = readTaughtPortfolio(context, { request, url, params, now });
   const axis = readAnalysisAxis(url);
   const common = { student: taught.student, returnPath: taught.returnPath };
   if (!axis.ok)

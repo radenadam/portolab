@@ -9,10 +9,12 @@ export async function startTestServer({
   databasePath,
   port,
   companyLogosPath,
+  fixture = "shared",
 }: {
   databasePath: string;
   port: number;
   companyLogosPath?: string;
+  fixture?: "shared" | "sample";
 }): Promise<() => Promise<void>> {
   const healthUrl = `http://localhost:${String(port)}/health`;
   const requestTimeoutSeconds = 5;
@@ -29,7 +31,7 @@ export async function startTestServer({
   // Starting outside the repository catches a shipped file that the server finds from its working directory.
   const server = spawn(
     process.execPath,
-    [join(import.meta.dirname, "..", "server", "main.ts")],
+    [join(import.meta.dirname, "serve-test-site.ts")],
     {
       cwd: tmpdir(),
       env: {
@@ -38,6 +40,7 @@ export async function startTestServer({
         DATABASE_PATH: databasePath,
         PRICE_SOURCE: "fixture",
         COMPANY_LOGOS_PATH: companyLogosPath,
+        PORTOLAB_BROWSER_FIXTURE: fixture,
       },
       stdio: ["ignore", "ignore", "inherit"],
     },

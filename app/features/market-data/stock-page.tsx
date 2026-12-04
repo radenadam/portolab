@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import styles from "./stock-page.module.css";
 import { StockHeader } from "./stock-header";
 import { OtherQuoteTimes } from "./other-quote-times";
@@ -57,7 +58,7 @@ export function loader({ context, params, request, url }: Route.LoaderArgs) {
   const parsed = parseStockCode(params.code, "code", trackedStockCodes);
   if (!parsed.ok) throw data(null, { status: 404 });
   const code = parsed.value;
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const database = context.get(databaseContext);
   const prices = readPrices(context, now);
   const moment = { now, delayMinutes: prices.source.delayMinutes };

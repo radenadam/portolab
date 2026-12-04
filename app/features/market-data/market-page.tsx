@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import { readMarketFilters } from "./read-market-filters";
 import { readLessonTask } from "~/features/learning/read-lesson-task.server";
 import type { ReactNode } from "react";
@@ -12,14 +13,13 @@ import { readMarketMap } from "./read-market-map.server";
 import { requireUser } from "~/features/accounts/current-session.server";
 import { databaseContext } from "~/database/database.server";
 import { watchedCodes } from "~/features/watchlist/watchlist-store.server";
-import { marketMomentContext } from "./market-moment-context.server";
 
 export function meta(): Route.MetaDescriptors {
   return [{ title: pageTitle(m.market_data_page_title()) }];
 }
 
 export function loader({ context, params, url, request }: Route.LoaderArgs) {
-  const now = context.get(marketMomentContext) ?? new Date();
+  const now = context.get(requestMomentContext);
   const classId = requireReaderClass(context, url, params.classId);
   const reader = requireUser(context, url);
   const { failures } = readMarketFilters(url.searchParams);

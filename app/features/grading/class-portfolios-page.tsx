@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, useSearchParams } from "react-router";
 import { databaseContext } from "~/database/database.server";
@@ -20,7 +21,7 @@ export function loader({ context, request, params, url }: Route.LoaderArgs) {
   if (!parseStudentOptions(url.searchParams, "students").ok)
     throw data(null, { status: 404 });
   const source = readPriceSourceDescription(context);
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const database = context.get(databaseContext);
   const portfolios = readClassPortfolios(database, taughtClass, {
     request,

@@ -1,7 +1,6 @@
 import express from "express";
 import type { RequestHandler } from "express";
 import type { Database } from "../app/database/database.server.ts";
-import type { PriceSource } from "../app/features/market-data/price-source.server.ts";
 import {
   holdings,
   orders,
@@ -9,13 +8,9 @@ import {
 } from "../app/features/trading/trading.schema.ts";
 import { isOrderLots } from "../app/units/lots.ts";
 import { shares } from "../app/units/shares.ts";
-import { fail } from "../app/result.ts";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import {
-  closeDatabase,
-  openDatabase,
-} from "../app/database/database.server.ts";
+import type { ServiceSettings } from "../server/server-options.ts";
 import { migrationsFolderName } from "../app/database/migrations-folder-name.ts";
 import {
   createLecturer,
@@ -41,13 +36,33 @@ import { rupiah } from "../app/units/rupiah.ts";
 import { chosenPassword } from "./accounts.ts";
 import { createClassStudent } from "./create-class-student.ts";
 
+interface Services {
+  database: Database;
+  stop: () => void;
+}
+
 /** The shared server's market must stay unchanged while a test replays recorded quotes or a past market date. */
 export async function recordedMarketServer(
-  marketNow?: Date,
+  recordedAt?: Date,
   indexQuotedAt?: Date,
 ) {
   const root = join(import.meta.dirname, "..");
-  const database = openDatabase(":memory:", join(root, migrationsFolderName));
+  const measuredAt = new Date("2026-11-03T03:00:00Z");
+  // The build is this repository's own server code, so this assertion does not parse outside input.
+  const build = (await import(
+    pathToFileURL(join(root, "build/server/index.js")).href
+  )) as {
+    startServices: (settings: ServiceSettings) => Promise<Services>;
+    createApp: (services: Services) => RequestHandler;
+  };
+  const services = await build.startServices({
+    companyLogosPath: undefined,
+    databasePath: ":memory:",
+    migrationsFolder: join(root, migrationsFolderName),
+    priceSource: "fixture",
+    recordedAt: recordedAt ?? measuredAt,
+  });
+  const { database } = services;
   try {
     saveFixtureHistoryForTest(database, ["IHSG", "BBCA"]);
     // These closes are recorded in traded-portfolio-for-test.server.ts. Its recorded Tuesday close also serves as an intraday quote, so no invented real stock price enters the fixture.
@@ -147,7 +162,7 @@ export async function recordedMarketServer(
         })
         .run();
     }
-    const measuredAt = new Date("2026-11-03T03:00:00Z");
+    // A startup update would replace these newer quotes with the October recording.
     saveQuotes(
       database,
       [
@@ -162,41 +177,10 @@ export async function recordedMarketServer(
       ],
       measuredAt,
     );
-    // The build is this repository's own server code, so this assertion does not parse outside input.
-    const build = (await import(
-      pathToFileURL(join(root, "build/server/index.js")).href
-    )) as {
-      createApp: (services: unknown, marketNow?: Date) => RequestHandler;
-      createRequestServices: (
-        database: Database,
-        priceSource: PriceSource,
-        stop: () => void,
-      ) => unknown;
-    };
     const app = express();
     app.disable("x-powered-by");
     app.use(express.static(join(root, "build/client")));
-    app.use(
-      build.createApp(
-        build.createRequestServices(
-          database,
-          {
-            name: "Recorded quotes",
-            delayMinutes: 10,
-            fetchQuotes: () =>
-              Promise.resolve(
-                fail("The snapshot server keeps its recorded quotes."),
-              ),
-            fetchDailyHistory: () =>
-              Promise.resolve(
-                fail("The snapshot server keeps its recorded closes."),
-              ),
-          },
-          () => undefined,
-        ),
-        marketNow,
-      ),
-    );
+    app.use(build.createApp(services));
     const listener = app.listen(0, "127.0.0.1");
     await new Promise<void>((resolve, reject) => {
       listener.once("listening", resolve);
@@ -223,12 +207,12 @@ export async function recordedMarketServer(
             listener.closeAllConnections();
           });
         } finally {
-          closeDatabase(database);
+          services.stop();
         }
       },
     };
   } catch (error) {
-    closeDatabase(database);
+    services.stop();
     throw error;
   }
 }

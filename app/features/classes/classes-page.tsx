@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, Form, Link, redirect } from "react-router";
 import type { RouterContextProvider } from "react-router";
@@ -37,7 +38,7 @@ export async function action({ context, request, url }: Route.ActionArgs) {
     case "lecturer":
       return createClassFromForm(context, request, {
         lecturerId: user.id,
-        now: new Date(),
+        now: context.get(requestMomentContext),
       });
     case "student":
       // The page of a student has no form for a class, so a form comes here only from a page that loaded before a student signed in, or from a forged one, and the page says why it refused.

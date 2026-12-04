@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import type { ReactNode } from "react";
 import { data, redirect } from "react-router";
 import type { RouterContextProvider } from "react-router";
@@ -74,7 +75,7 @@ export function loader({
       return findJoinState(context, {
         code: params.code,
         student: user,
-        now: new Date(),
+        now: context.get(requestMomentContext),
       });
   }
 }
@@ -124,7 +125,7 @@ export async function action({
   params,
   url,
 }: Route.ActionArgs) {
-  const now = new Date();
+  const now = context.get(requestMomentContext);
   const user = findUser(context, url);
   const form = await request.formData();
   const found = findClassWithCode(context, params.code, now);

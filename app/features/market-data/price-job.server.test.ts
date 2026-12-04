@@ -166,7 +166,7 @@ test("runs one more update right after the current one when asked during it, and
     () =>
       runQuoteUpdate(
         jobSettingsForTest(database, slowSource),
-        new Date(),
+        start,
         new AbortController().signal,
       ),
     "The quote update failed.",

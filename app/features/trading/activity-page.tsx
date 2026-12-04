@@ -1,3 +1,4 @@
+import { requestMomentContext } from "~/request-moment-context.server";
 import {
   readActivityPage,
   cancelActivityOrder,
@@ -14,13 +15,19 @@ export function meta(): Route.MetaDescriptors {
 }
 
 export function loader(args: Route.LoaderArgs) {
-  return readActivityPage({ ...args, now: new Date() }, "membership");
+  return readActivityPage(
+    { ...args, now: args.context.get(requestMomentContext) },
+    "membership",
+  );
 }
 
 export const shouldRevalidate = reloadsAfterEveryForm;
 
 export async function action(args: Route.ActionArgs) {
-  return cancelActivityOrder({ ...args, now: new Date() }, "membership");
+  return cancelActivityOrder(
+    { ...args, now: args.context.get(requestMomentContext) },
+    "membership",
+  );
 }
 
 export default function ActivityPage({
