@@ -48,6 +48,8 @@ const texts: Record<
     axis: string;
     apply: string;
     map: string;
+    summaryMap: string;
+    analysisMap: string;
     time: string;
     learn: string;
     portfolioLesson: string;
@@ -86,6 +88,8 @@ const texts: Record<
     axis: "Sumbu risiko",
     apply: "Tampilkan analisis",
     map: "Peta",
+    summaryMap: "Posisi Anda di peta",
+    analysisMap: "Garis pasar sekuritas",
     time: "Grafik waktu",
     learn: "Pelajari",
     portfolioLesson: "CAPM dan garis pasar sekuritas",
@@ -123,6 +127,8 @@ const texts: Record<
     axis: "Risk axis",
     apply: "Show analysis",
     map: "Map",
+    summaryMap: "Your position on the map",
+    analysisMap: "Security market line",
     time: "Time chart",
     learn: "Learn",
     portfolioLesson: "CAPM and the security market line",
@@ -297,16 +303,19 @@ for (const locale of locales) {
           { label: text.time, address: `${path}?view=time` },
           { label: text.map, address: path },
         ]) {
-          await page
-            .getByRole("link", { name: view.label, exact: true })
-            .click();
+          const link = page.getByRole("link", {
+            name: view.label,
+            exact: true,
+          });
+          await link.click();
           await expect(page).toHaveURL(view.address);
+          await expect(link).toHaveAttribute("aria-current", "page");
           await expectCompactChoice(tabs);
         }
-        const lessonSource = page
-          .getByRole("main")
+        const summaryLesson = page
+          .getByRole("region", { name: text.summaryMap, exact: true })
           .getByRole("link", { name: text.learn, exact: true });
-        await visitLessonAndReturn(lessonSource, {
+        await visitLessonAndReturn(summaryLesson, {
           title: text.portfolioLesson,
           back: text.back,
           address: page.url(),
@@ -326,7 +335,7 @@ for (const locale of locales) {
         await expect(page).toHaveURL(`${path}/analysis`);
         await visitLessonAndReturn(
           page
-            .getByRole("main")
+            .getByRole("region", { name: text.analysisMap, exact: true })
             .getByRole("link", { name: text.learn, exact: true }),
           {
             title: text.portfolioLesson,
