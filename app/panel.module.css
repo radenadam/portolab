@@ -16,9 +16,9 @@
     padding: var(--space-4);
   }
 
-  /* A panel that is a link, such as the card of a session, takes a light ground and a stronger edge under the pointer, as a card does. A panel that a mark edges, such as the session of the week, keeps the edge of its mark. */
+  /* A panel that is one link, such as the card of a session or the guide to prices, rises under the pointer as a card does: its edge turns strong and it takes a shadow. Its ground stays, because a light ground marks a row or a chosen item, which a card is not. A panel that a mark edges, such as the session of the week, keeps the edge of its mark. */
   a.panel:hover {
-    background-color: var(--color-hover);
+    box-shadow: var(--shadow-card-hover);
   }
 
   a.panel:not([aria-current]):hover {

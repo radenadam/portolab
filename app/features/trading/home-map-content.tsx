@@ -116,7 +116,7 @@ function HomeMapDrawing({
           <div className={styles["largeMap"]}>
             <RiskMap
               {...map}
-              compact={welcome}
+              fill={welcome}
               across={{
                 style: "decimal",
                 toValue: beta,

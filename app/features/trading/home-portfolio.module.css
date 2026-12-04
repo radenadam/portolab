@@ -543,4 +543,19 @@
   .mapPanel[data-welcome] .largeMap {
     --size-chart: var(--size-home-welcome-map);
   }
+
+  /* On a desktop the map of a welcome fills the height that the cards beside it set, down to a smaller least height, so neither column shows empty space. A phone stacks the parts, so the map keeps its own height there. */
+  @media (width >= 73.75rem) {
+    .mapPanel[data-welcome] .mapContent {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mapPanel[data-welcome] .largeMap {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      --size-chart: var(--size-home-welcome-map-least);
+    }
+  }
 }

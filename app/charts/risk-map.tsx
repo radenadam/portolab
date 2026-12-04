@@ -74,7 +74,9 @@ export function RiskMap<Across extends number, Up extends number>({
   levelLabel?: string;
   /** The id of the heading that names the map, which also names its slider. */
   labelledBy: string;
+  /** Whether the map fills the height of its container, which it shrinks to no lower than the height of a chart. */
   fill?: boolean;
+  /** Whether the map keeps the height of a chart on every screen, as the map of the ticket does. */
   compact?: boolean;
   /** A map lower than about 17.5 rem, such as the map of the ticket or of a selected student, which marks fewer returns. */
   short?: boolean;

@@ -57,6 +57,7 @@
       gap: var(--space-4);
       min-inline-size: 0;
     }
+    /* The guide takes the height that the column has to spare only when the map beside it cannot shrink any more, because the map fills the height that the cards set. */
     .guide {
       flex: 1;
     }
