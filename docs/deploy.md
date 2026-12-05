@@ -456,7 +456,7 @@ At the sample address, sign in with the lecturer credentials that the fill comma
 
 ### Reset the sample
 
-This fills a separate database in the sample volume while the sample keeps running. If the fill fails, the old sample stays in service. After the fill succeeds, the commands stop the sample, replace its database, and start it again. That discards all work in the old sample, including accounts that joined it. Keep the new credentials that the fill prints.
+This fills a separate database in the sample volume while the sample keeps running. If the fill fails, the old sample stays in service. After the fill succeeds, the commands stop the sample, replace its database, and start it again. That discards all work in the old sample, including accounts that joined it. Keep the new credentials that the fill prints. The commands first remove a separate database that an interrupted reset left behind, so the reset can always run again.
 
 ```sh
 cd /opt/portolab
@@ -464,6 +464,7 @@ cd /opt/portolab
   set -eu
   staging=$(docker compose run --rm --no-deps -T sample sh -ec '
     staging="$DATABASE_PATH.reset"
+    rm -rf -- "$staging"
     mkdir -- "$staging"
     printf "%s\n" "$staging"
   ')
