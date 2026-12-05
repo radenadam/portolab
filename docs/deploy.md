@@ -456,14 +456,36 @@ At the sample address, sign in with the lecturer credentials that the fill comma
 
 ### Reset the sample
 
-This discards all work in the sample, including accounts that joined it. It stops only that service, deletes its database and SQLite side files, fills a fresh file, and starts it again. Keep the new credentials that the command prints:
+This fills a separate database in the sample volume while the sample keeps running. If the fill fails, the old sample stays in service. After the fill succeeds, the commands stop the sample, replace its database, and start it again. That discards all work in the old sample, including accounts that joined it. Keep the new credentials that the fill prints. The commands first remove a separate database that an interrupted reset left behind, so the reset can always run again.
 
 ```sh
 cd /opt/portolab
-docker compose stop sample
-docker compose run --rm --no-deps sample sh -c 'rm -f "$DATABASE_PATH" "$DATABASE_PATH-wal" "$DATABASE_PATH-shm"'
-docker compose run --rm --no-deps sample node server/sample-class.ts
-docker compose --profile sample up --detach --wait sample
+(
+  set -eu
+  staging=$(docker compose run --rm --no-deps -T sample sh -ec '
+    staging="$DATABASE_PATH.reset"
+    rm -rf -- "$staging"
+    mkdir -- "$staging"
+    printf "%s\n" "$staging"
+  ')
+  trap 'docker compose run --rm --no-deps -T sample rm -rf -- "$staging"' EXIT
+  docker compose run --rm --no-deps -T -e "DATABASE_PATH=$staging/sample.sqlite" sample node server/sample-class.ts
+  docker compose stop sample
+  if ! docker compose run --rm --no-deps -T sample sh -ec '
+    if [ -f "$DATABASE_PATH" ]; then
+      mode=$(sqlite3 -batch -bail "$DATABASE_PATH" "PRAGMA journal_mode=DELETE;")
+      if [ "$mode" != delete ]; then
+        printf "Could not close the SQLite write-ahead log for %s.\n" "$DATABASE_PATH" >&2
+        exit 1
+      fi
+    fi
+    mv -fT -- "$1/sample.sqlite" "$DATABASE_PATH"
+  ' sh "$staging"; then
+    docker compose --profile sample up --detach --wait sample
+    exit 1
+  fi
+  docker compose --profile sample up --detach --wait sample
+)
 ```
 
 ### Remove the sample

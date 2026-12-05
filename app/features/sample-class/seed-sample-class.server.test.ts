@@ -9,6 +9,7 @@ import { expect, test, vi } from "vitest";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { openDatabaseForTest as databaseForTest } from "~/database/open-database-for-test.server";
 import { companyOf } from "~/features/market-data/company-of";
+import { fixturePriceSource } from "~/features/market-data/fixture-price-source.server";
 import { analysisAllocationRows } from "~/features/measures/analysis-allocation-rows";
 import { users, sessions } from "~/features/accounts/accounts.schema";
 import { verifyPassword } from "~/features/accounts/password.server";
@@ -50,7 +51,7 @@ import type {
   PriceSource,
   StockQuote,
 } from "~/features/market-data/price-source.server";
-import { fail } from "~/result";
+import { fail, succeed } from "~/result";
 import { rupiah } from "~/units/rupiah";
 import { wibDateOf } from "~/wib";
 import {
@@ -263,6 +264,58 @@ test("runs the history update when a required stock lacks months despite enough 
   const result = await seedSampleClass(database, samplePriceSourceForTest, now);
   expect(result.ok ? "seeded" : result.failure).toBe("seeded");
   expect(listStockHistory(database, "BMRI").closes.length).toBeGreaterThan(24);
+});
+
+test("fills a fresh sample when the replay histories lag by one trading day", async () => {
+  const database = databaseForTest();
+  const latest = "2026-11-12";
+  const source: PriceSource = {
+    ...samplePriceSourceForTest,
+    async fetchDailyHistory(instrument, from, signal) {
+      const history = await samplePriceSourceForTest.fetchDailyHistory(
+        instrument,
+        from,
+        signal,
+      );
+      if (!history.ok)
+        return fixturePriceSource.fetchDailyHistory(instrument, from, signal);
+      // The quote update can have Friday quotes while the daily histories still end on Thursday.
+      const { value } = history;
+      switch (value.kind) {
+        case "stock":
+          return succeed({
+            ...value,
+            closes: value.closes.filter(({ date }) => date <= latest),
+          });
+        case "index":
+          return succeed({
+            ...value,
+            closes: value.closes.filter(({ date }) => date <= latest),
+          });
+      }
+    },
+  };
+  const result = await seedSampleClass(database, source, now);
+  expect(result.ok ? "seeded" : result.failure).toBe("seeded");
+  expect(listStockHistory(database, "BBCA").closes.at(-1)?.date).toBe(latest);
+  expect(listIndexHistory(database, "IHSG").closes.at(-1)?.date).toBe(latest);
+  expect(readLatestUpdateAttempt(database, "history")?.failedCodes).toContain(
+    "BBCA",
+  );
+  expect(database.select().from(users).all()).toHaveLength(31);
+});
+
+test("rejects a benchmark whose final closes predate the replay period", () => {
+  const database = databaseForTest();
+  saveSampleHistoryForTest(database);
+  const span = { from: "2026-09-07", until: "2026-11-13" };
+  expect(readSampleMarket(database, span).length).toBeGreaterThanOrEqual(10);
+  database
+    .delete(indexDailyCloses)
+    .where(gte(indexDailyCloses.date, span.from))
+    .run();
+  expect(listIndexHistory(database, "IHSG").closes.length).toBeGreaterThan(24);
+  expect(readSampleMarket(database, span)).toEqual([]);
 });
 
 test("sizes a current order when one recorded lot costs more than a small allocation", () => {

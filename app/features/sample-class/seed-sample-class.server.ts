@@ -134,7 +134,7 @@ export async function seedSampleClass(
     until: requestedFinalDay.value,
   });
   if (marketProblems(stocks).length > 0) {
-    await runHistoryUpdate({ ...settings, refreshStoredHistory: true }, clock, {
+    await runHistoryUpdate({ ...settings, forSample: true }, clock, {
       requestSignal: priceRequestSignal,
       waitBetweenRequests: waitBetweenPriceRequests,
     });

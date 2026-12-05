@@ -58,6 +58,7 @@ const seedWithRecordings = `node --input-type=module --eval 'import { openDataba
 function runSection(
   section: string,
   composeFile = composeFiles.withLogos,
+  seedCommand = seedWithRecordings,
 ): string {
   const block = sampleBlocks.find((candidate) => candidate.section === section);
   if (block === undefined)
@@ -73,7 +74,7 @@ function runSection(
       "pipefail",
       "-c",
       block.commands
-        .replaceAll("node server/sample-class.ts", seedWithRecordings)
+        .replaceAll("node server/sample-class.ts", seedCommand)
         .replaceAll("/root/logo-input/BBCA.png", preparedTile)
         .replaceAll("/var/lib/portolab/company-logos", companyLogosPath)
         .replaceAll("compose.yaml:compose.logos.yaml", composeFile),
@@ -137,8 +138,46 @@ test.beforeAll(() => {
   output = runSection("Fill the sample");
 });
 
+test("keeps the running sample and removes staging when a reset fill fails", () => {
+  test.setTimeout(2 * minuteMilliseconds);
+  const sampleIdentity = () =>
+    docker(
+      "compose",
+      "--project-directory",
+      serverFolder,
+      "exec",
+      "--no-TTY",
+      "sample",
+      "sh",
+      "-ec",
+      'test ! -e "$DATABASE_PATH.reset"; sqlite3 "$DATABASE_PATH" "SELECT join_code FROM classes WHERE id = 1"',
+    );
+  const before = sampleIdentity();
+  expect(before).not.toBe("");
+  expect(() =>
+    runSection(
+      "Reset the sample",
+      composeFiles.withLogos,
+      `node --eval 'require("node:fs").writeFileSync(process.env.DATABASE_PATH, "partial sample"); console.error("The replacement fill failed."); process.exitCode = 1'`,
+    ),
+  ).toThrow("The replacement fill failed.");
+  expect(sampleIdentity()).toBe(before);
+});
+
 test.afterAll(() => {
   try {
+    // A reset that ended without its cleanup, such as on a lost session, leaves its separate database behind, and the next reset must still run.
+    docker(
+      "compose",
+      "--project-directory",
+      serverFolder,
+      "exec",
+      "--no-TTY",
+      "sample",
+      "sh",
+      "-ec",
+      'mkdir -p "$DATABASE_PATH.reset"; printf "left behind" > "$DATABASE_PATH.reset/sample.sqlite"',
+    );
     const resetOutput = runSection("Reset the sample");
     const original = successValueForTest(
       parseSampleCredentialsForTest(output, "The fill output"),
