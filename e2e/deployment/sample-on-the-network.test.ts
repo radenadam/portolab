@@ -166,6 +166,18 @@ test("keeps the running sample and removes staging when a reset fill fails", () 
 
 test.afterAll(() => {
   try {
+    // A reset that ended without its cleanup, such as on a lost session, leaves its separate database behind, and the next reset must still run.
+    docker(
+      "compose",
+      "--project-directory",
+      serverFolder,
+      "exec",
+      "--no-TTY",
+      "sample",
+      "sh",
+      "-ec",
+      'mkdir -p "$DATABASE_PATH.reset"; printf "left behind" > "$DATABASE_PATH.reset/sample.sqlite"',
+    );
     const resetOutput = runSection("Reset the sample");
     const original = successValueForTest(
       parseSampleCredentialsForTest(output, "The fill output"),
