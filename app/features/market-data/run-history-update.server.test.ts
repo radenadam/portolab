@@ -19,6 +19,7 @@ import {
   withClosesForTest,
 } from "./history-for-test";
 import { listDailyHistory } from "./history-store.server";
+import { parseYahooChart } from "./parse-yahoo-chart.server";
 import type { Instrument, PriceSource } from "./price-source.server";
 import { runHistoryUpdate } from "./run-history-update.server";
 import {
@@ -122,7 +123,7 @@ async function updateHistory(
     instrumentsToTrack?: readonly Instrument[];
     from?: string;
     requestSignal?: () => AbortSignal;
-    refreshStoredHistory?: boolean;
+    forSample?: boolean;
   },
 ): Promise<{ waits: number }> {
   let waits = 0;
@@ -137,7 +138,7 @@ async function updateHistory(
       priceSource,
       instruments: options.instrumentsToTrack ?? instruments,
       historyStartDate: options.from ?? historyStartDate,
-      refreshStoredHistory: options.refreshStoredHistory ?? false,
+      forSample: options.forSample ?? false,
     },
     () => moments.shift() ?? lastMoment,
     {
@@ -190,7 +191,7 @@ test("refreshes an incomplete stored history on request after a successful updat
   requests.length = 0;
   await updateHistory(database, source, {
     at: mondayMorning,
-    refreshStoredHistory: true,
+    forSample: true,
   });
   expect(requests.map((request) => request.code)).toEqual(
     instruments.map((instrument) => instrument.code),
@@ -210,16 +211,92 @@ test("keeps failure backoff during a requested history refresh", async () => {
   ).toBe(1);
   await updateHistory(database, source, {
     at: mondayMorning,
-    refreshStoredHistory: true,
+    forSample: true,
   });
   expect(requests).toEqual([]);
   await updateHistory(database, source, {
     at: new Date("2026-11-02T03:01:00Z"),
-    refreshStoredHistory: true,
+    forSample: true,
   });
   expect(requests.map((request) => request.code)).toEqual(
     instruments.map((instrument) => instrument.code),
   );
+});
+
+test.each([
+  {
+    request: "during Friday trading",
+    at: "2026-12-04T10:00:00+07:00",
+    finalDate: "2026-12-03",
+    stockClose: 5950,
+    failedCodes: [],
+  },
+  {
+    request: "on Saturday morning",
+    at: "2026-12-05T02:30:00+07:00",
+    finalDate: "2026-12-04",
+    stockClose: 6100,
+    failedCodes: [marketIndex.code],
+  },
+])("stores the available final Yahoo closes $request", async (scenario) => {
+  const database = openDatabaseForTest();
+  const at = new Date(scenario.at);
+  // On 5 December 2026 both daily charts included the Friday bar at 09:00 WIB. Its close was null for IHSG even though the metadata reported a regular market level of 5410.689.
+  const source: PriceSource = {
+    ...fixturePriceSource,
+    name: "Yahoo Finance",
+    fetchDailyHistory(instrument) {
+      const [thursdayClose, fridayClose] =
+        instrument.kind === "index" ? [5413.13623046875, null] : [5950, 6100];
+      return Promise.resolve(
+        parseYahooChart(
+          {
+            meta: { currency: "IDR" },
+            quotes: [
+              { date: new Date("2026-12-03T02:00:00Z"), close: thursdayClose },
+              { date: new Date("2026-12-04T02:00:00Z"), close: fridayClose },
+            ],
+          },
+          `The Yahoo Finance history of ${instrument.code}`,
+          instrument,
+        ),
+      );
+    },
+  };
+  await updateHistory(database, source, {
+    at,
+    instrumentsToTrack: [marketIndex, bbca],
+    from: "2026-12-03",
+    forSample: true,
+  });
+  expect(listDailyHistory(database, bbca).closes.at(-1)).toEqual({
+    date: scenario.finalDate,
+    close: scenario.stockClose,
+  });
+  expect(listDailyHistory(database, marketIndex).closes).toEqual([
+    { date: "2026-12-03", close: 5413.14 },
+  ]);
+  expect(vi.mocked(writeLog).mock.calls).toEqual(
+    scenario.failedCodes.length === 0
+      ? []
+      : [
+          [
+            "warning",
+            "The sample stored the available final closes of IHSG.",
+            {
+              detail:
+                "Yahoo Finance returned closes for IHSG through 2026-12-03. Its close on 2026-12-04 is missing.",
+            },
+          ],
+        ],
+  );
+  expect(readLatestUpdateAttempt(database, "history")).toEqual({
+    attemptedAt: at,
+    succeeded: true,
+    consecutiveFailures: scenario.failedCodes.length,
+    failedCodes: scenario.failedCodes,
+    finalDate: scenario.finalDate,
+  });
 });
 
 test("gets an answer from the fixture source for every tracked instrument", async () => {

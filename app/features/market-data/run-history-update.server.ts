@@ -36,16 +36,18 @@ interface FinalDay {
 
 /** What one run of the history update works with. */
 interface HistoryRun {
-  settings: PriceJobSettings;
+  settings: PriceJobSettings & { forSample?: boolean };
   pacing: RequestPacing;
   finalDay: FinalDay;
 }
 
+type HistoryOutcome = "updated" | "partial" | "failed";
+
 /**
- * Brings the stored daily closes of the instruments up to date. After a trading day closes, it fetches the whole history of every instrument from the start date, because a source adjusts every earlier close after a split, sometimes days later. Between closes, a scheduled run fetches again only the instruments that failed and the instruments without any stored close, once the wait after failures has passed. An explicit refresh can repair an incomplete cache for the same final day, while keeping that failure wait. It stops after a few failures in a row, counts the instruments that it skipped as failed, and asks for them first in the next retry. It records the attempt when its last request has ended, with the instruments that it could not update and the latest final day that it asked for, so a later close that became final during a long run is still fetched. The state lives in the database, as decision 0009 asks, so a restart keeps waiting.
+ * Brings the stored daily closes of the instruments up to date. After a trading day closes, it fetches the whole history of every instrument from the start date, because a source adjusts every earlier close after a split, sometimes days later. Between closes, a scheduled run fetches again only the instruments that failed and the instruments without any stored close, once the wait after failures has passed. A sample fill can refresh the whole cache after that wait. It stores even a partial history for the sample and records its missing latest close for retry. It stops after a few consecutive instruments without an accepted history, counts the instruments that it skipped as failed, and asks for them first in the next retry. It records the attempt when its last request has ended, with the instruments that it could not fully update and the latest final day that it asked for, so a later close that became final during a long run is still fetched. The state lives in the database, as decision 0009 asks, so a restart keeps waiting.
  */
 export async function runHistoryUpdate(
-  settings: PriceJobSettings,
+  settings: HistoryRun["settings"],
   clock: () => Date,
   pacing: RequestPacing,
 ): Promise<void> {
@@ -62,6 +64,7 @@ export async function runHistoryUpdate(
   }
   const failedCodes: string[] = [];
   const skippedCodes: string[] = [];
+  let storedHistory = false;
   let failuresInARow = 0;
   for (const [index, instrument] of due.entries()) {
     if (failuresInARow === failuresBeforeStopping) {
@@ -71,9 +74,10 @@ export async function runHistoryUpdate(
     if (index > 0) {
       await pacing.waitBetweenRequests();
     }
-    const isUpdated = await updateInstrumentHistory(run, instrument);
-    failuresInARow = isUpdated ? 0 : failuresInARow + 1;
-    if (!isUpdated) {
+    const outcome = await updateInstrumentHistory(run, instrument);
+    failuresInARow = outcome === "failed" ? failuresInARow + 1 : 0;
+    if (outcome !== "failed") storedHistory = true;
+    if (outcome !== "updated") {
       failedCodes.push(instrument.code);
     }
   }
@@ -86,7 +90,7 @@ export async function runHistoryUpdate(
   const notUpdatedCodes = [...skippedCodes, ...failedCodes];
   saveUpdateAttempt(settings.database, "history", {
     attemptedAt: clock(),
-    succeeded: notUpdatedCodes.length < due.length,
+    succeeded: storedHistory,
     // Each instrument costs a request, so the job waits after any instrument fails, instead of asking for it again every minute.
     consecutiveFailures:
       notUpdatedCodes.length === 0
@@ -117,7 +121,7 @@ function dueInstruments(
   if (now < nextAttemptTime(latestAttempt)) {
     return [];
   }
-  if (settings.refreshStoredHistory === true) return settings.instruments;
+  if (settings.forSample === true) return settings.instruments;
   if (latestAttempt.finalDate !== finalDay.date) {
     return settings.instruments;
   }
@@ -140,11 +144,10 @@ function dueInstruments(
   return due;
 }
 
-// Returns whether the closes were stored, and logs why they were not. An expected failure is a warning, and a thrown error is an error with its stack, because it should never happen.
 async function updateInstrumentHistory(
   run: HistoryRun,
   instrument: Instrument,
-): Promise<boolean> {
+): Promise<HistoryOutcome> {
   try {
     const history = await fetchFinalCloses(run, instrument);
     if (!history.ok) {
@@ -153,25 +156,34 @@ async function updateInstrumentHistory(
         `The closes of ${instrument.code} could not be updated, so its stored closes stay.`,
         { detail: history.failure },
       );
-      return false;
+      return "failed";
     }
-    saveDailyHistory(run.settings.database, history.value);
-    return true;
+    saveDailyHistory(run.settings.database, history.value.history);
+    const { missingLatest } = history.value;
+    if (missingLatest !== undefined) {
+      writeLog(
+        "warning",
+        `The sample stored the available final closes of ${instrument.code}.`,
+        { detail: missingLatest },
+      );
+      return "partial";
+    }
+    return "updated";
   } catch (error) {
     writeLog(
       "error",
       `Fetching or storing the closes of ${instrument.code} failed.`,
       { detail: errorDetail(error) },
     );
-    return false;
+    return "failed";
   }
 }
 
-// A close of a day whose prices can still change is left out, because only a final close belongs in the history. An answer that lacks the close of the latest trading day is stale. So it is a failure, and the job asks for that instrument again after the wait.
+// The calendar bounds the dates that can be final. A source can still lack the final close of a day after its session ends.
 async function fetchFinalCloses(
   { settings, pacing, finalDay }: HistoryRun,
   instrument: Instrument,
-): Promise<Result<DailyHistory, string>> {
+): Promise<Result<{ history: DailyHistory; missingLatest?: string }, string>> {
   const history = await settings.priceSource.fetchDailyHistory(
     instrument,
     settings.historyStartDate,
@@ -183,14 +195,20 @@ async function fetchFinalCloses(
   const finalHistory = finalClosesOf(history.value, finalDay.date);
   const latestDate = finalHistory.closes.at(-1)?.date;
   if (
-    latestDate === undefined ||
-    (finalDay.isTradingDay && latestDate !== finalDay.date)
+    latestDate !== undefined &&
+    (!finalDay.isTradingDay || latestDate === finalDay.date)
   ) {
-    return fail(
-      `${settings.priceSource.name} must return the closes of ${instrument.code} up to ${finalDay.date}, but its latest close is ${latestDate === undefined ? "missing" : `on ${latestDate}`}.`,
-    );
+    return succeed({ history: finalHistory });
   }
-  return succeed(finalHistory);
+  if (settings.forSample === true && latestDate !== undefined) {
+    return succeed({
+      history: finalHistory,
+      missingLatest: `${settings.priceSource.name} returned closes for ${instrument.code} through ${latestDate}. Its close on ${finalDay.date} is missing.`,
+    });
+  }
+  return fail(
+    `${settings.priceSource.name} must return the closes of ${instrument.code} up to ${finalDay.date}, but its latest close is ${latestDate === undefined ? "missing" : `on ${latestDate}`}.`,
+  );
 }
 
 function finalClosesOf(history: DailyHistory, finalDate: string): DailyHistory {

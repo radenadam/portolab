@@ -69,12 +69,17 @@ export function readSampleMarket(
   span: { from: string; until: string },
 ): SampleStock[] {
   const marketCloses = listIndexHistory(database, marketIndex.code);
+  const inReplayPeriod = ({ date }: { date: string }): boolean =>
+    date >= span.from && date <= span.until;
+  // A benchmark whose history ends before the class started cannot cover its trading period.
+  if (!marketCloses.closes.some(inReplayPeriod)) {
+    return [];
+  }
   const stocks: SampleStock[] = [];
   for (const code of trackedStockCodes) {
     const history = listStockHistory(database, code);
     const quotes: StockQuote[] = [];
-    for (const close of history.closes) {
-      if (close.date < span.from || close.date > span.until) continue;
+    for (const close of history.closes.filter(inReplayPeriod)) {
       const trading = isTradingDay(close.date);
       const universe = universeOn(close.date);
       if (
